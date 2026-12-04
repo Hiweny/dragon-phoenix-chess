@@ -84,7 +84,7 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
       </div>
 
       <div className="home-actions">
-        <button className="btn btn-primary" onClick={() => onStart('local', mode)}>
+        <button className="btn btn-primary ha-main" onClick={() => onStart('local', mode)}>
           双人对弈 · {cur.name}
         </button>
         <button className="btn" onClick={() => onStart('online', mode)}>
@@ -93,10 +93,10 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
         <button className="btn" onClick={() => onStart('ai', mode)}>
           与 AI 对弈
         </button>
-        <button className="btn btn-ghost" onClick={onRules}>
+        <button className="btn btn-ghost btn-sm" onClick={onRules}>
           棋规
         </button>
-        <button className="btn btn-ghost" onClick={onSettings}>
+        <button className="btn btn-ghost btn-sm" onClick={onSettings}>
           外观与设置
         </button>
       </div>

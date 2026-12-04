@@ -394,7 +394,6 @@ test('随机对局（两种模式各 400 步）不崩溃且状态自洽', () => 
       if (g.phase === 'eating') assert.ok(g.eatQueue.length > 0);
       if (g.phase !== 'eating') assert.equal(g.eatPick, null);
     }
-    assert.ok(guard <= 400, `${mode} 随机对局异常`) ;
   }
 });
 

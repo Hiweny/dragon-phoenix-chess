@@ -151,7 +151,7 @@
   color: var(--gold-soft);
   margin-bottom: 6px;
 }
-.mode-card .mc-desc { font-size: 12px; color: var(--ink-2); line-height: 1.7; }
+.mode-card .mc-desc { font-size: 12px; color: var(--ink-2); line-height: 1.75; opacity: .95; }
 .mode-card .mc-icon {
   position: absolute;
   right: 12px;
@@ -173,14 +173,14 @@
 }
 
 .home-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  justify-content: center;
   width: min(100%, 480px);
   animation: fadeIn .7s var(--ease-out) .65s both;
 }
-.home-actions .btn { flex: 1 1 45%; min-width: 132px; }
+.home-actions .ha-main { grid-column: 1 / -1; }
+.home-actions .btn { width: 100%; }
 
 .home-foot {
   margin-top: auto;
@@ -196,9 +196,10 @@
 /* ============ 对局页 ============ */
 .game {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
@@ -234,9 +235,19 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  align-items: stretch;
+  gap: 8px;
   min-height: 0;
+}
+
+.board-col {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
 }
 
 /* 玩家条 */
@@ -244,8 +255,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(94vw, 620px);
+  width: min(100%, 620px);
   justify-content: space-between;
+  flex: none;
 }
 .player-chip {
   flex: 1;
@@ -279,7 +291,8 @@
 
 /* 状态条 */
 .status-bar {
-  width: min(94vw, 620px);
+  width: min(100%, 620px);
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -306,6 +319,7 @@
   gap: 8px;
   flex-wrap: wrap;
   padding-top: 2px;
+  flex: none;
 }
 .dock .btn { padding: 9px 16px; font-size: 13px; }
 .dock .btn-icon { width: 40px; height: 40px; padding: 0; }
@@ -319,10 +333,9 @@
   gap: 10px;
 }
 @media (min-width: 980px) {
-  .play-area { flex-direction: row; align-items: flex-start; gap: 18px; }
-  .play-area .board-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .play-area { flex-direction: row; align-items: stretch; gap: 18px; }
+  .play-area .board-col { flex: 1; min-width: 0; gap: 12px; }
   .side { display: flex; }
-  .board-wrap { width: min(56vw, 660px); }
 }
 
 /* ============ 弹层 ============ */
@@ -522,3 +535,16 @@
 .hint { font-size: 11.5px; color: var(--ink-3); line-height: 1.7; }
 .center { text-align: center; }
 .spacer { flex: 1; }
+
+
+/* 浅色主题的可读性微调 */
+:root[data-theme="paper"] .mode-card {
+  background: rgba(255, 253, 247, .92);
+  box-shadow: 0 8px 26px rgba(120, 96, 56, .10);
+}
+:root[data-theme="paper"] .mode-card:not(.on) { border-color: rgba(74, 63, 53, .22); }
+:root[data-theme="paper"] .hero-title span {
+  background: linear-gradient(180deg, #7a5c26 0%, #4a3517 55%, #2e2010 100%);
+}
+:root[data-theme="paper"] .player-chip { background: rgba(255, 253, 247, .82); }
+:root[data-theme="paper"] .status-bar { color: var(--ink-2); }

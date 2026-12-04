@@ -70,7 +70,7 @@ export interface SerializedGame {
 
 const other = (c: Color): Color => (c === 'red' ? 'blue' : 'red');
 
-const COLOR_NAME: Record<Color, string> = { red: '粉方', blue: '蓝方' };
+const COLOR_NAME: Record<Color, string> = { red: '红方', blue: '蓝方' };
 
 /** 被成凤线覆盖的成龙线不单独触发（成凤优先） */
 function buildEatTasks(newDragon: string[][], newPhoenix: string[][]): EatTask[] {
@@ -568,7 +568,7 @@ export class Game {
   getStatusText(): string {
     if (this.phase === 'gameover') {
       if (this.draw) return '和棋';
-      return this.winner === 'red' ? '粉方获胜' : '蓝方获胜';
+      return this.winner === 'red' ? '红方获胜' : '蓝方获胜';
     }
     const name = COLOR_NAME[this.current];
     if (this.phase === 'eating') {

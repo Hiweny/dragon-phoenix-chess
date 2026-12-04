@@ -243,7 +243,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings }: P
               <div className="pc-info">
                 <div className="pc-name">{redName}</div>
                 <div className="pc-meta">
-                  手 ${g.hand.red} · 场 {g.getOnBoardCount('red')}
+                  手 {g.hand.red} · 场 {g.getOnBoardCount('red')}
                 </div>
               </div>
             </div>
