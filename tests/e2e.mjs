@@ -280,6 +280,12 @@ async function run() {
       await clickNode(pageB, 0, -1);
       await pageA.waitForTimeout(1400);
       log('A 端看到棋子数:', await pageA.locator('.piece').count());
+
+      // 聊天 + 未读红点
+      await pageA.locator('.side .chat-input .input').fill('你好呀');
+      await pageA.locator('.side .chat-input button').click();
+      await pageB.waitForTimeout(1600);
+      log('B 端未读红点:', await pageB.locator('.badge').count(), 'B 端消息数:', await pageB.locator('.msg').count());
       await shot(pageA, '16-online-game');
       await shot(pageB, '17-online-mobile');
       await ctxB.close();

@@ -74,6 +74,7 @@ function PhoenixFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2:
   const cy = (y1 + y2) / 2;
   const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
   const len = Math.hypot(x2 - x1, y2 - y1);
+  void ang;
 
   return (
     <g className="fx fx-phoenix">
@@ -85,7 +86,7 @@ function PhoenixFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2:
         className="fx-beam fx-beam-phoenix"
         style={{ strokeDasharray: len, strokeDashoffset: len }}
       />
-      <g transform={`translate(${cx} ${cy}) rotate(${ang + 90})`} className="phx-body">
+      <g transform={`translate(${cx} ${cy})`} className="phx-body">
         <g className="phx-rise">
           <image
             href={phoenixImg}
