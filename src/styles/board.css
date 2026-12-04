@@ -438,3 +438,7 @@
   68% { opacity: .95; transform: scale(1.1) translateY(-12px); }
   100% { opacity: 0; transform: scale(1.24) translateY(-46px); }
 }
+
+.piece .motif-wave circle { stroke: rgba(220, 240, 255, .68); stroke-width: 1.6; }
+.sel-ring.red { stroke: #ff9d8f; }
+.sel-ring.blue { stroke: #9ecdff; }

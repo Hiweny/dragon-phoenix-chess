@@ -232,7 +232,7 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
               style={pieceStyle}
               fresh={lastNode === id && game.phase !== 'placing'}
             />
-            {isSel && <circle cx={px(c.x)} cy={py(c.y)} r="52" className="sel-ring" />}
+            {isSel && <circle cx={px(c.x)} cy={py(c.y)} r="52" className={`sel-ring ${p.color}`} />}
             {eatable && <circle cx={px(c.x)} cy={py(c.y)} r="50" className="eat-ring" />}
           </g>
         );

@@ -106,17 +106,16 @@ export function Piece({ x, y, color, role, style, fresh, ghost }: PieceProps) {
             <circle r="29" fill="none" className="pc-hairline" />
             {isRed ? (
               <g className="motif motif-sun">
-                <circle r="6" className="pc-core-dot" />
+                <circle r="6.5" className="pc-core-dot" />
                 {[0, 90, 180, 270].map((a) => (
-                  <path key={a} d="M0 -11.5 L0 -15" transform={`rotate(${a})`} />
+                  <path key={a} d="M0 -12 L0 -17" transform={`rotate(${a})`} />
                 ))}
               </g>
             ) : (
-              <g className="motif motif-moon">
-                <rect x="-5.5" y="-5.5" width="11" height="11" rx="1.8" className="pc-core-dot" />
-                {[45, 135, 225, 315].map((a) => (
-                  <path key={a} d="M0 -12 L0 -15.5" transform={`rotate(${a})`} />
-                ))}
+              <g className="motif motif-wave">
+                <circle r="7" fill="none" />
+                <circle r="14" fill="none" opacity="0.65" />
+                <circle r="20.5" fill="none" opacity="0.32" />
               </g>
             )}
             <ellipse cx="-11" cy="-15" rx="12" ry="6" className="pc-hi soft" />
