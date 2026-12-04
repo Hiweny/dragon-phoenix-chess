@@ -31,7 +31,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
       g.setPosition(
         {
           '0,1': 'red', '1,1': 'red', '1,0': 'red', '2,2': 'red', '0,2': 'red', '3,3': 'red',
-          '-1,1': 'blue', '-1,0': 'blue', '-1,-1': 'blue', '-2,2': 'blue', '0,-2': 'blue', '-3,3': 'blue',
+          '-1,0': 'blue', '-1,-1': 'blue', '-2,2': 'blue', '0,-2': 'blue', '-3,3': 'blue', '1,-1': 'blue',
         },
         { phase: 'moving', current: 'red' },
       );

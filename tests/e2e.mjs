@@ -113,6 +113,14 @@ async function run() {
     await shot(page, '23-moving');
     const box = await page.locator('.board-svg').boundingBox().catch(() => null);
     log('棋盘尺寸:', box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'null');
+
+    // 走子：选中 (0,1) → 移到 (-1,1)
+    await clickNode(page, 0, 1);
+    await page.waitForTimeout(350);
+    await clickNode(page, -1, 1);
+    await page.waitForTimeout(600);
+    log('走子后状态:', (await page.locator('.status-bar').innerText()).trim(), '棋子:', await page.locator('.piece').count());
+    await shot(page, '25-after-move');
     await ctx.close();
   }
 
