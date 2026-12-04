@@ -94,6 +94,28 @@ async function run() {
     await ctx.close();
   }
 
+  // ---- 设置与规则弹窗 ----
+  {
+    const { ctx, page } = await openPage(browser, { viewport: { width: 430, height: 900 } }, 'settings');
+    await page.getByText('外观与设置').click();
+    await page.waitForTimeout(600);
+    await shot(page, '26-settings');
+    await page.getByText('宣纸').click();
+    await page.waitForTimeout(500);
+    await shot(page, '27-settings-paper');
+    await page.getByText('棋规').first().click().catch(() => {});
+    await ctx.close();
+  }
+
+  // ---- 规则弹窗 ----
+  {
+    const { ctx, page } = await openPage(browser, { viewport: { width: 430, height: 900 } }, 'rules');
+    await page.getByText('棋规').click();
+    await page.waitForTimeout(700);
+    await shot(page, '28-rules');
+    await ctx.close();
+  }
+
   // ---- 棋子样式总览 ----
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 480, height: 900 } }, 'pieces');

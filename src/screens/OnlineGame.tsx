@@ -396,7 +396,9 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
               <div className="pc-info">
                 <div className="pc-name">{myName}（你）</div>
                 <div className="pc-meta">
-                  手 {you === 'red' ? g.hand.red : g.hand.blue} · 场 {g.getOnBoardCount(you || 'red')}
+                  {g.phase === 'placing'
+                    ? `手 ${you === 'red' ? g.hand.red : g.hand.blue} · 场 ${g.getOnBoardCount(you || 'red')}`
+                    : `场上 ${g.getOnBoardCount(you || 'red')} 子`}
                 </div>
                 <HandDots n={you === 'red' ? g.hand.red : g.hand.blue} total={mode === 'dragon' ? 9 : 12} />
               </div>
@@ -408,7 +410,9 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
               <div className="pc-info">
                 <div className="pc-name">{oppName}</div>
                 <div className="pc-meta">
-                  手 {oppColor === 'red' ? g.hand.red : g.hand.blue} · 场 {g.getOnBoardCount(oppColor)}
+                  {g.phase === 'placing'
+                    ? `手 ${oppColor === 'red' ? g.hand.red : g.hand.blue} · 场 ${g.getOnBoardCount(oppColor)}`
+                    : `场上 ${g.getOnBoardCount(oppColor)} 子`}
                 </div>
                 <HandDots n={oppColor === 'red' ? g.hand.red : g.hand.blue} total={mode === 'dragon' ? 9 : 12} />
               </div>

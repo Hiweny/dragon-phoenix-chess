@@ -268,7 +268,9 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
               <div className="pc-info">
                 <div className="pc-name">{redName}</div>
                 <div className="pc-meta">
-                  手 {g.hand.red} · 场 {g.getOnBoardCount('red')}
+                  {g.phase === 'placing'
+                    ? `手 ${g.hand.red} · 场 ${g.getOnBoardCount('red')}`
+                    : `场上 ${g.getOnBoardCount('red')} 子`}
                 </div>
                 <HandDots n={g.hand.red} total={mode === 'dragon' ? 9 : 12} />
               </div>
@@ -278,7 +280,9 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
               <div className="pc-info">
                 <div className="pc-name">{blueName}</div>
                 <div className="pc-meta">
-                  手 {g.hand.blue} · 场 {g.getOnBoardCount('blue')}
+                  {g.phase === 'placing'
+                    ? `手 ${g.hand.blue} · 场 ${g.getOnBoardCount('blue')}`
+                    : `场上 ${g.getOnBoardCount('blue')} 子`}
                 </div>
                 <HandDots n={g.hand.blue} total={mode === 'dragon' ? 9 : 12} />
               </div>
