@@ -23,7 +23,10 @@ def req(method, path, data=None, raw=None, ctype=None):
             txt = resp.read().decode()
             if not txt.strip():
                 return {"success": True, "status": resp.status}
-            return json.loads(txt)
+            try:
+                return json.loads(txt)
+            except Exception:
+                return {"success": True, "status": resp.status, "text": txt[:200]}
     except urllib.error.HTTPError as e:
         try:
             return json.loads(e.read().decode())
@@ -47,22 +50,29 @@ def multipart(fields):
     return out, f"multipart/form-data; boundary={b}"
 
 
-def main():
-    js = open("server/worker.js", "rb").read()
-    exists = req("GET", f"/accounts/{ACCOUNT}/workers/scripts/{NAME}")
-    first = not (exists.get("success") or exists.get("result"))
+def upload(js, with_migration):
     meta = {
         "main_module": "index.js",
         "compatibility_date": "2026-01-01",
         "bindings": [{"type": "durable_object_namespace", "name": "ROOMS", "class_name": "Room"}],
     }
-    if first:
+    if with_migration:
         meta["migrations"] = {"new_tag": "v1", "new_sqlite_classes": ["Room"]}
     body, ct = multipart([
         ("metadata", None, json.dumps(meta), "application/json"),
         ("index.js", "index.js", js, "application/javascript+module"),
     ])
-    r = req("PUT", f"/accounts/{ACCOUNT}/workers/scripts/{NAME}", raw=body, ctype=ct)
+    return req("PUT", f"/accounts/{ACCOUNT}/workers/scripts/{NAME}", raw=body, ctype=ct)
+
+
+def main():
+    js = open("server/worker.js", "rb").read()
+    r = upload(js, False)
+    if not r.get("success"):
+        err = str(r.get("errors"))
+        print("首次上传未成功：", err[:300])
+        if "migration" in err or "class" in err or "10021" in err or "10079" in err:
+            r = upload(js, True)
     print("upload:", r.get("success"), r.get("errors"))
     if not r.get("success"):
         sys.exit(1)
