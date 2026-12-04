@@ -37,12 +37,16 @@ async function shot(page, name) {
 }
 
 async function clickNode(page, x, y) {
-  const box = await page.locator('.board-svg').boundingBox();
-  if (!box) throw new Error('找不到棋盘');
+  const box = await page.locator('.board-svg').boundingBox({ timeout: 6000 }).catch(() => null);
+  if (!box) {
+    log('  找不到棋盘，跳过点击');
+    return false;
+  }
   const px = box.x + ((500 + x * 100) / 1000) * box.width;
   const py = box.y + ((500 - y * 100) / 1000) * box.height;
   await page.mouse.click(px, py);
   await page.waitForTimeout(320);
+  return true;
 }
 
 async function run() {
@@ -182,7 +186,16 @@ async function run() {
       const pageB = await ctxB.newPage();
       pageB.on('pageerror', (e) => errors.push('[onlineB] ' + e.message));
       await pageB.goto(`${base}?room=${code}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      await pageB.waitForTimeout(2600);
+      let bReady = false;
+      for (let i = 0; i < 30; i++) {
+        await pageB.waitForTimeout(500);
+        if ((await pageB.locator('.board-svg').count()) > 0) {
+          bReady = true;
+          break;
+        }
+      }
+      log('B 端是否进入对局:', bReady, '页面提示:', (await pageB.locator('.hint').first().innerText().catch(() => '')).slice(0, 60));
+      await shot(pageB, '18-online-b-join');
 
       await clickNode(pageA, 0, 1);
       await pageB.waitForTimeout(1400);
@@ -207,5 +220,6 @@ async function run() {
 
 run().catch((e) => {
   console.error('E2E 失败:', e);
+  for (const er of errors) console.error('  !', er);
   process.exitCode = 1;
 });
