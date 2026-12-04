@@ -39,7 +39,7 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
   const activeLines = game.getActiveLines();
 
   const selected = game.selected;
-  const validMoves = selected ? game.getValidMoves(selected) : [];
+  const validMoves = selected ? game.getLegalMoves(selected) : [];
   const eatTargets = game.getEatTargets();
 
   const legalSet = (() => {

@@ -61,6 +61,25 @@ Cloudflare Worker  ──►  Durable Object「Room」(房间状态 + 引擎校�
 - **规则引擎**（`src/lib/game/`）是纯逻辑、可序列化，前端与 Worker 共用同一份代码 —— 客户端与服务端永远一致。
 - 线的生成基于「沿真实连线行走」，杜绝把几何共线但无连线的三点误判为成龙。
 
+## 部署
+
+本项目采用「一个 Cloudflare Worker 同时托管前端与联机服务」的方式：
+
+- **静态前端**（`dist/` 构建产物）在构建时内联进 Worker（base64），由 Worker 直接返回；
+- **联机服务**是同域的 `wss://<域名>/ws`，路由到 Durable Object 房间；
+- 自定义域：`dpc.hiweny.kdns.fr`（Cloudflare 免费计划，DNS 代理开启）。
+
+为什么不用 GitHub Pages 单独承载联机：GitHub Pages 只能托管静态文件，无法运行 WebSocket 服务端。
+若把前端放到 GitHub Pages，联机仍必须连回 Cloudflare（`src/lib/net.ts` 已做兼容：非本站域名时自动指向 Cloudflare），
+但 `*.github.io` 在国内的可达性与速度并不稳定，因此主站保留在 Cloudflare。
+
+### 首屏优化
+
+- HTML 内联全部关键 CSS（省一次 RTT），并内置骨架屏（JS 加载完成前即可看到标题与加载条）
+- JS/CSS 产物带内容 hash，`Cache-Control: immutable`，二次访问零请求
+- 成龙/成凤贴图外置为独立 webp，空闲时预加载，不拖慢首屏
+- Worker 侧使用 Cache API 缓存 HTML（TTFB 从 ~2.2s 降到 ~0.7s）
+
 ## 本地开发
 
 ```bash
@@ -70,6 +89,12 @@ node build.mjs           # 构建前端 → dist/
 node build-worker.mjs    # 打包 Worker → server/worker.js
 python3 scripts/deploy.py  # 部署（需要 CLOUDFLARE_API_TOKEN）
 ```
+
+## 调试参数
+
+- `?dev=moving`：直接进入走子阶段的测试局面
+- `?dev=pieces`：棋子样式总览
+- `?room=XXXXX`：直接用邀请码进入联机房间
 
 ## 目录
 
