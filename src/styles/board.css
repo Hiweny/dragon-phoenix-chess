@@ -410,3 +410,6 @@
 .phx-head { fill: #fff0cd; stroke: #c98f2f; stroke-width: .8; }
 .phx-beak { fill: #e8a33f; }
 .phx-eye { fill: #7a4a10; }
+
+.piece .motif-lotus path { fill: rgba(255, 232, 226, .42); stroke: rgba(255, 246, 240, .75); stroke-width: 1.4; }
+.piece .motif-ray path { stroke-width: 2.8; stroke: rgba(220, 240, 255, .72); }

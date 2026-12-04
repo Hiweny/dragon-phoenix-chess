@@ -5,6 +5,7 @@ import './styles/app.css';
 import { loadSettings, saveSettings, type Settings } from './lib/store';
 import { sound } from './lib/sound';
 import { Home } from './screens/Home';
+import { PiecesPreview } from './components/PiecesPreview';
 import { LocalGame } from './screens/LocalGame';
 import { OnlineGame } from './screens/OnlineGame';
 import { RulesModal } from './components/RulesModal';
@@ -32,6 +33,7 @@ export default function App() {
       const q = new URLSearchParams(location.search).get('room');
       if (q && q.trim().length >= 4) return { name: 'online', mode: 'phoenix' };
       const d = new URLSearchParams(location.search).get('dev');
+      if (d === 'pieces') return { name: 'home' };
       if (d) return { name: 'local', mode: 'phoenix' };
     } catch {
       /* ignore */
@@ -87,7 +89,8 @@ export default function App() {
       <div className="bg-vignette" />
 
       <div className="app">
-        {route.name === 'home' && (
+        {devScene === 'pieces' && <PiecesPreview />}
+        {devScene !== 'pieces' && route.name === 'home' && (
           <Home
             settings={settings}
             onStart={start}
@@ -95,7 +98,7 @@ export default function App() {
             onSettings={() => setShowSettings(true)}
           />
         )}
-        {route.name === 'local' && (
+        {devScene !== 'pieces' && route.name === 'local' && (
           <LocalGame
             mode={route.mode}
             settings={settings}
@@ -107,7 +110,7 @@ export default function App() {
             devScene={devScene}
           />
         )}
-        {route.name === 'ai' && (
+        {devScene !== 'pieces' && route.name === 'ai' && (
           <LocalGame
             mode={route.mode}
             settings={settings}
@@ -118,7 +121,7 @@ export default function App() {
             onRules={() => setShowRules(true)}
           />
         )}
-        {route.name === 'online' && (
+        {devScene !== 'pieces' && route.name === 'online' && (
           <OnlineGame
             mode={route.mode}
             settings={settings}

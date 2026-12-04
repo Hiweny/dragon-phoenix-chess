@@ -94,6 +94,15 @@ async function run() {
     await ctx.close();
   }
 
+  // ---- 棋子样式总览 ----
+  {
+    const { ctx, page } = await openPage(browser, { viewport: { width: 480, height: 900 } }, 'pieces');
+    await page.goto(`${base}?dev=pieces`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(900);
+    await shot(page, '24-pieces');
+    await ctx.close();
+  }
+
   // ---- 走子阶段（回归：黑屏） ----
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 390, height: 844 } }, 'moving');

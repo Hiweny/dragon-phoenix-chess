@@ -45,18 +45,22 @@ export function Piece({ x, y, color, role, style, fresh, ghost }: PieceProps) {
             <circle r="40" fill={grad} className="pc-body" />
             <circle r="40" fill="none" className="pc-rim" />
             <circle r="30" fill="none" className="pc-groove" />
-            <circle r="15" className="pc-hole" />
-            <circle r="15" fill="none" className="pc-hole-ring" />
+            <circle r="12" className="pc-hole" />
+            <circle r="12" fill="none" className="pc-hole-ring" />
             {isRed ? (
-              <g className="motif">
+              <g className="motif motif-lotus">
                 {[0, 90, 180, 270].map((a) => (
-                  <path key={a} d="M0 -22 C3.4 -18 3.4 -17 0 -15.5 C-3.4 -17 -3.4 -18 0 -22 Z" transform={`rotate(${a})`} />
+                  <path
+                    key={a}
+                    d="M0 -29 C5 -24 5 -17 0 -14 C-5 -17 -5 -24 0 -29 Z"
+                    transform={`rotate(${a})`}
+                  />
                 ))}
               </g>
             ) : (
-              <g className="motif">
+              <g className="motif motif-ray">
                 {Array.from({ length: 8 }).map((_, i) => (
-                  <path key={i} d="M0 -17 L0 -24" transform={`rotate(${i * 45})`} />
+                  <path key={i} d="M0 -16 L0 -30" transform={`rotate(${i * 45 + 22.5})`} />
                 ))}
               </g>
             )}
