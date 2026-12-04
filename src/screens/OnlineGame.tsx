@@ -31,6 +31,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
   const [connState, setConnState] = useState<'idle' | 'connecting' | 'open' | 'closed'>('idle');
   const [chatOpen, setChatOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [confirmResign, setConfirmResign] = useState(false);
   const [result, setResult] = useState<{ winner: Color | null; draw: boolean; reason: string } | null>(null);
   const [, force] = useState(0);
   const rerender = () => force((v) => v + 1);
@@ -423,7 +424,12 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
           {waiting ? (
             <div className="status-bar">
               <span className="dot" />
-              <span>等待对手加入… 房间码 <b style={{ color: 'var(--gold)' }}>{room.code}</b></span>
+              <span>
+                等待对手加入… 房间码 <b style={{ color: 'var(--gold)' }}>{room.code}</b>
+              </span>
+              <button className="btn btn-sm" onClick={copyCode} style={{ marginLeft: 6 }}>
+                <Copy size={12} /> 邀请
+              </button>
             </div>
           ) : (
             <div className="status-bar">
@@ -433,7 +439,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
           )}
 
           <div className="dock">
-            <button className="btn btn-sm" onClick={() => setChatOpen(true)}>
+            <button className="btn btn-sm only-mobile" onClick={() => setChatOpen(true)}>
               <MessageSquare size={14} /> 对话
             </button>
             {room.status === 'playing' && g.phase === 'eating' && you === g.current && (
@@ -446,7 +452,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
                 <RefreshCw size={14} /> 再来一局
               </button>
             ) : (
-              <button className="btn btn-sm" onClick={resign} disabled={waiting}>
+              <button className="btn btn-sm" onClick={() => setConfirmResign(true)} disabled={waiting}>
                 <Flag size={14} /> 认输
               </button>
             )}
@@ -480,6 +486,29 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
             <div className="modal-actions">
               <button className="btn" onClick={() => setChatOpen(false)}>
                 关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmResign && (
+        <div className="modal-mask" onClick={() => setConfirmResign(false)}>
+          <div className="modal" style={{ maxWidth: 340 }} onClick={(e) => e.stopPropagation()}>
+            <h3>确认认输？</h3>
+            <div className="modal-body">认输后本局判负，对手将直接获胜。</div>
+            <div className="modal-actions">
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  setConfirmResign(false);
+                  resign();
+                }}
+              >
+                确认认输
+              </button>
+              <button className="btn" onClick={() => setConfirmResign(false)}>
+                继续对局
               </button>
             </div>
           </div>

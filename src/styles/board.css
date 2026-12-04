@@ -335,3 +335,5 @@
   z-index: 0;
 }
 .board-svg { position: relative; z-index: 1; }
+
+.board-corner circle { fill: var(--gold-soft); opacity: .40; }

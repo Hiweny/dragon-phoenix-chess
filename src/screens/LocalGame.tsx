@@ -35,6 +35,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
   const [weak, setWeak] = useState(false);
   const [result, setResult] = useState<{ winner: Color | null; draw: boolean } | null>(null);
   const [muted, setMuted] = useState(!settings.sound);
+  const [confirmResign, setConfirmResign] = useState(false);
 
   const myColor: Color = 'red';
   const aiColor: Color = 'blue';
@@ -285,10 +286,10 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
             </button>
             {vsAI && (
               <>
-                <button className="btn btn-sm" onClick={() => setChatOpen(true)}>
+                <button className="btn btn-sm only-mobile" onClick={() => setChatOpen(true)}>
                   <MessageSquare size={14} /> 对话
                 </button>
-                <button className="btn btn-sm" onClick={resign} disabled={g.phase === 'gameover'}>
+                <button className="btn btn-sm" onClick={() => setConfirmResign(true)} disabled={g.phase === 'gameover'}>
                   <Flag size={14} /> 认输
                 </button>
               </>
@@ -325,6 +326,29 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
             <div className="modal-actions">
               <button className="btn" onClick={() => setChatOpen(false)}>
                 关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmResign && (
+        <div className="modal-mask" onClick={() => setConfirmResign(false)}>
+          <div className="modal" style={{ maxWidth: 340 }} onClick={(e) => e.stopPropagation()}>
+            <h3>确认认输？</h3>
+            <div className="modal-body">认输后本局判负，无法撤回。</div>
+            <div className="modal-actions">
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  setConfirmResign(false);
+                  resign();
+                }}
+              >
+                确认认输
+              </button>
+              <button className="btn" onClick={() => setConfirmResign(false)}>
+                继续对局
               </button>
             </div>
           </div>

@@ -118,6 +118,29 @@ async function run() {
     await ctx.close();
   }
 
+  // ---- 成凤特效 ----
+  {
+    const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'phx');
+    await page.locator('.btn-primary').first().click();
+    await page.waitForTimeout(700);
+    await clickNode(page, 0, 1);
+    await clickNode(page, 1, 1);
+    await clickNode(page, 0, 2);
+    await clickNode(page, 1, 0);
+    await clickNode(page, 0, 3);
+    await page.waitForTimeout(300);
+    await clickNode(page, 1, 1); // 吃掉蓝子，结束吃子
+    await page.waitForTimeout(500);
+    await clickNode(page, 3, 0);
+    await clickNode(page, 0, 4);
+    await page.waitForTimeout(300);
+    log('成凤阶段 fx:', await page.locator('.fx-phoenix').count(), '状态:', await page.locator('.status-bar').innerText());
+    await shot(page, '19-phoenix-fx');
+    await page.waitForTimeout(600);
+    await shot(page, '20-phoenix-fx2');
+    await ctx.close();
+  }
+
   // ---- 联机大厅 ----
   {
     const { ctx, page } = await openPage(browser, { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }, 'online');

@@ -567,3 +567,7 @@
 .player-chip.red .hand-dots span.on { background: var(--red); box-shadow: 0 0 6px var(--red); }
 .player-chip.blue .hand-dots span.on { background: var(--blue); box-shadow: 0 0 6px var(--blue); }
 .player-chip.right .hand-dots { margin-left: auto; justify-content: flex-end; }
+
+@media (min-width: 980px) {
+  .only-mobile { display: none !important; }
+}

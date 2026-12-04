@@ -143,7 +143,9 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
         [76, 924, 1, -1],
       ].map(([x, y, sx, sy], i) => (
         <g key={i} transform={`translate(${x} ${y}) scale(${sx} ${sy})`} className="board-corner">
-          <path d="M0 34 L0 0 L34 0 M10 34 L10 10 L34 10 M0 22 L22 22 L22 34" />
+          <path d="M0 30 Q0 0 30 0" />
+          <path d="M0 17 Q0 0 17 0" />
+          <circle cx="30" cy="30" r="2.2" />
         </g>
       ))}
 
