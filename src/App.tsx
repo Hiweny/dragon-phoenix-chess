@@ -20,7 +20,15 @@ type Route =
 
 export default function App() {
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
-  const [route, setRoute] = useState<Route>({ name: 'home' });
+  const [route, setRoute] = useState<Route>(() => {
+    try {
+      const q = new URLSearchParams(location.search).get('room');
+      if (q && q.trim().length >= 4) return { name: 'online', mode: 'phoenix' };
+    } catch {
+      /* ignore */
+    }
+    return { name: 'home' };
+  });
   const [showRules, setShowRules] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
