@@ -105,6 +105,11 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
           <stop offset="46%" className="st-blue-2" />
           <stop offset="100%" className="st-blue-3" />
         </radialGradient>
+        <linearGradient id="plateGloss" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity=".075" />
+          <stop offset="38%" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#000000" stopOpacity=".18" />
+        </linearGradient>
         <linearGradient id="frameGold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" className="st-gold-1" />
           <stop offset="50%" className="st-gold-2" />
@@ -129,6 +134,7 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
 
       {/* 棋盘底板 */}
       <rect x="18" y="18" width="964" height="964" rx="26" className="board-plate" />
+      <rect x="18" y="18" width="964" height="964" rx="26" fill="url(#plateGloss)" />
       <rect x="18" y="18" width="964" height="964" rx="26" className="board-plate-shade" />
 
       {/* 外框 */}

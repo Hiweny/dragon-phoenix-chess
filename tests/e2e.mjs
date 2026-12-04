@@ -94,6 +94,19 @@ async function run() {
     await ctx.close();
   }
 
+  // ---- 走子阶段（回归：黑屏） ----
+  {
+    const { ctx, page } = await openPage(browser, { viewport: { width: 390, height: 844 } }, 'moving');
+    await page.goto(`${base}?dev=moving`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1500);
+    const bodyLen = (await page.locator('body').innerText()).length;
+    log('走子页 body 文本长度:', bodyLen, '棋子:', await page.locator('.piece').count(), '节点:', await page.locator('.node').count());
+    await shot(page, '23-moving');
+    const box = await page.locator('.board-svg').boundingBox().catch(() => null);
+    log('棋盘尺寸:', box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'null');
+    await ctx.close();
+  }
+
   // ---- 龙棋模式 ----
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 390, height: 844 } }, 'dragon');

@@ -32,6 +32,8 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
   const [chatOpen, setChatOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const chatOpenRef = useRef(false);
   const [result, setResult] = useState<{ winner: Color | null; draw: boolean; reason: string } | null>(null);
   const [, force] = useState(0);
   const rerender = () => force((v) => v + 1);
@@ -92,7 +94,10 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
       }
       case 'chat':
         setRoom((r) => (r ? { ...r, chat: [...r.chat, msg.msg] } : r));
-        if (msg.msg.from !== 'system' && msg.msg.from !== roomRef.current?.you) sound.play('select');
+        if (msg.msg.from !== 'system' && msg.msg.from !== roomRef.current?.you) {
+          sound.play('select');
+          if (!chatOpenRef.current) setUnread((u) => u + 1);
+        }
         break;
       case 'presence':
       case 'room':
@@ -439,8 +444,16 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
           )}
 
           <div className="dock">
-            <button className="btn btn-sm only-mobile" onClick={() => setChatOpen(true)}>
+            <button
+              className="btn btn-sm only-mobile"
+              onClick={() => {
+                setChatOpen(true);
+                chatOpenRef.current = true;
+                setUnread(0);
+              }}
+            >
               <MessageSquare size={14} /> 对话
+              {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
             </button>
             {room.status === 'playing' && g.phase === 'eating' && you === g.current && (
               <button className="btn btn-sm" onClick={() => clientRef.current?.send({ t: 'move', move: { type: 'skipEat' } })}>
@@ -479,7 +492,13 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
       </div>
 
       {chatOpen && (
-        <div className="modal-mask" onClick={() => setChatOpen(false)}>
+        <div
+          className="modal-mask"
+          onClick={() => {
+            setChatOpen(false);
+            chatOpenRef.current = false;
+          }}
+        >
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3>对局对话</h3>
             <ChatBox messages={messages} onSend={sendChat} placeholder="和对手聊两句…" height="44vh" />

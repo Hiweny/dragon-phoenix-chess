@@ -20,10 +20,29 @@ interface Props {
   onExit: () => void;
   onSettings: () => void;
   onRules: () => void;
+  devScene?: string | null;
 }
 
-export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onRules }: Props) {
-  const gameRef = useRef(new Game(mode));
+export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onRules, devScene }: Props) {
+  const gameRef = useRef<Game | null>(null);
+  if (!gameRef.current) {
+    const g = new Game(mode);
+    if (devScene === 'moving') {
+      g.setPosition(
+        {
+          '0,1': 'red', '1,1': 'red', '1,0': 'red', '2,2': 'red', '0,2': 'red', '3,3': 'red',
+          '-1,1': 'blue', '-1,0': 'blue', '-1,-1': 'blue', '-2,2': 'blue', '0,-2': 'blue', '-3,3': 'blue',
+        },
+        { phase: 'moving', current: 'red' },
+      );
+    } else if (devScene === 'eating') {
+      g.setPosition(
+        { '0,1': 'red', '0,2': 'red', '0,3': 'red', '4,-4': 'blue', '3,-3': 'blue' },
+        { phase: 'placing', current: 'red', hand: { red: 3, blue: 3 } },
+      );
+    }
+    gameRef.current = g;
+  }
   const [, setTick] = useState(0);
   const force = useCallback(() => setTick((t) => t + 1), []);
 
@@ -36,6 +55,8 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
   const [result, setResult] = useState<{ winner: Color | null; draw: boolean } | null>(null);
   const [muted, setMuted] = useState(!settings.sound);
   const [confirmResign, setConfirmResign] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const chatOpenRef = useRef(false);
 
   const myColor: Color = 'red';
   const aiColor: Color = 'blue';
@@ -197,6 +218,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
           text,
         );
         setMessages((m) => [...m, { id: `a${Date.now()}`, role: 'other', text: reply }]);
+        if (!chatOpenRef.current) setUnread((u) => u + 1);
       } catch {
         setMessages((m) => [...m, { id: `e${Date.now()}`, role: 'other', text: '……' }]);
       } finally {
@@ -206,7 +228,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
     [aiColor, messages],
   );
 
-  const g = gameRef.current;
+  const g = gameRef.current as Game;
   const myTurn = !vsAI || g.current === myColor;
   const redName = vsAI ? '你' : '红方';
   const blueName = vsAI ? '星子' : '蓝方';
@@ -286,8 +308,16 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
             </button>
             {vsAI && (
               <>
-                <button className="btn btn-sm only-mobile" onClick={() => setChatOpen(true)}>
+                <button
+                  className="btn btn-sm only-mobile"
+                  onClick={() => {
+                    setChatOpen(true);
+                    chatOpenRef.current = true;
+                    setUnread(0);
+                  }}
+                >
                   <MessageSquare size={14} /> 对话
+                  {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
                 </button>
                 <button className="btn btn-sm" onClick={() => setConfirmResign(true)} disabled={g.phase === 'gameover'}>
                   <Flag size={14} /> 认输
@@ -319,7 +349,13 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
       </div>
 
       {chatOpen && (
-        <div className="modal-mask" onClick={() => setChatOpen(false)}>
+        <div
+          className="modal-mask"
+          onClick={() => {
+            setChatOpen(false);
+            chatOpenRef.current = false;
+          }}
+        >
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3>与星子对话</h3>
             <ChatBox messages={messages} onSend={sendChat} busy={chatBusy} placeholder="说点什么…" height="46vh" />

@@ -20,10 +20,19 @@ type Route =
 
 export default function App() {
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
+  const devScene = (() => {
+    try {
+      return new URLSearchParams(location.search).get('dev');
+    } catch {
+      return null;
+    }
+  })();
   const [route, setRoute] = useState<Route>(() => {
     try {
       const q = new URLSearchParams(location.search).get('room');
       if (q && q.trim().length >= 4) return { name: 'online', mode: 'phoenix' };
+      const d = new URLSearchParams(location.search).get('dev');
+      if (d) return { name: 'local', mode: 'phoenix' };
     } catch {
       /* ignore */
     }
@@ -95,6 +104,7 @@ export default function App() {
             onExit={() => setRoute({ name: 'home' })}
             onSettings={() => setShowSettings(true)}
             onRules={() => setShowRules(true)}
+            devScene={devScene}
           />
         )}
         {route.name === 'ai' && (

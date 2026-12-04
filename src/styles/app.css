@@ -571,3 +571,21 @@
 @media (min-width: 980px) {
   .only-mobile { display: none !important; }
 }
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 0 8px rgba(229, 72, 77, .7);
+  animation: badgePop .3s var(--ease-out);
+}
+@keyframes badgePop { from { transform: scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }
