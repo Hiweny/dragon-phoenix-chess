@@ -6,6 +6,13 @@ const outDir = process.argv[3] || 'shots';
 fs.mkdirSync(outDir, { recursive: true });
 
 const errors = [];
+
+// 总超时保护，避免 CI 卡住
+const hardStop = setTimeout(() => {
+  console.error('E2E 超时，强制结束');
+  process.exit(1);
+}, 240000);
+hardStop.unref?.();
 const results = [];
 
 function log(...a) {
@@ -20,7 +27,7 @@ async function openPage(browser, opts, tag) {
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(`[${tag}] console: ${m.text()}`);
   });
-  await page.goto(base, { waitUntil: 'networkidle', timeout: 45000 });
+  await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForTimeout(900);
   return { ctx, page };
 }
@@ -154,7 +161,7 @@ async function run() {
     const ctxA = await browser.newContext({ viewport: { width: 1100, height: 820 }, locale: 'zh-CN' });
     const pageA = await ctxA.newPage();
     pageA.on('pageerror', (e) => errors.push('[onlineA] ' + e.message));
-    await pageA.goto(base, { waitUntil: 'networkidle' });
+    await pageA.goto(base, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await pageA.getByText('联机对战').click();
     await pageA.getByPlaceholder('给自己起个名字').fill('甲');
     await pageA.getByText('创建房间').click();
@@ -174,7 +181,7 @@ async function run() {
       const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-CN' });
       const pageB = await ctxB.newPage();
       pageB.on('pageerror', (e) => errors.push('[onlineB] ' + e.message));
-      await pageB.goto(`${base}?room=${code}`, { waitUntil: 'networkidle' });
+      await pageB.goto(`${base}?room=${code}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
       await pageB.waitForTimeout(2600);
 
       await clickNode(pageA, 0, 1);

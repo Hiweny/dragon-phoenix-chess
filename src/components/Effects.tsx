@@ -32,7 +32,8 @@ function DragonFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: 
         style={{ strokeDasharray: len, strokeDashoffset: len, ['--len' as any]: len }}
       />
       <g transform={`translate(${x1} ${y1}) rotate(${ang})`}>
-        <g className="dragon-run" style={{ ['--run' as any]: `${len}px`, ['--dur' as any]: '1.5s' }}>
+        <g transform="scale(1.55)">
+        <g className="dragon-run" style={{ ['--run' as any]: `${len / 1.55}px`, ['--dur' as any]: '1.7s' }}>
           <g className="dragon-head">
             <path d="M22 0 C18 -13 2 -16 -6 -9 C-10 -5 -10 5 -6 9 C2 16 18 13 22 0 Z" className="dl-head" />
             <path d="M12 -11 L20 -22 L6 -15 Z" className="dl-horn" />
@@ -46,6 +47,7 @@ function DragonFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: 
               <circle cx={-16 - i * 26} cy={Math.sin(i * 1.2) * 9} r={Math.max(4, 15 - i * 1.7)} className="dl-seg" />
             </g>
           ))}
+        </g>
         </g>
       </g>
       {Array.from({ length: 10 }).map((_, i) => (
@@ -81,6 +83,7 @@ function PhoenixFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2:
         style={{ strokeDasharray: len, strokeDashoffset: len, ['--len' as any]: len }}
       />
       <g transform={`translate(${cx} ${cy}) rotate(${ang})`} className="phx-body">
+        <g transform="scale(1.3)">
         <g className="phx-wings">
           {[0, 1, 2].map((i) => (
             <path
@@ -101,6 +104,7 @@ function PhoenixFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2:
         </g>
         <path d="M0 -34 C10 -18 10 18 0 40 C-10 18 -10 -18 0 -34 Z" className="phx-crest" />
         <circle r="12" className="phx-core" />
+        </g>
       </g>
       {Array.from({ length: 14 }).map((_, i) => (
         <circle

@@ -222,6 +222,15 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
         gg.selected = null;
         return;
       }
+      if (gg.phase === 'eating') {
+        if (!gg.getEatTargets().includes(id)) {
+          sound.play('error');
+          toast('这颗棋子不能吃');
+          return;
+        }
+        clientRef.current?.send({ t: 'move', move: { type: 'eat', node: id } });
+        return;
+      }
       clientRef.current?.send({ t: 'move', move: { type: 'place', node: id } });
     },
     [toast],
@@ -427,6 +436,11 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
             <button className="btn btn-sm" onClick={() => setChatOpen(true)}>
               <MessageSquare size={14} /> 对话
             </button>
+            {room.status === 'playing' && g.phase === 'eating' && you === g.current && (
+              <button className="btn btn-sm" onClick={() => clientRef.current?.send({ t: 'move', move: { type: 'skipEat' } })}>
+                放弃吃子
+              </button>
+            )}
             {room.status === 'over' ? (
               <button className="btn btn-sm btn-primary" onClick={rematch}>
                 <RefreshCw size={14} /> 再来一局
