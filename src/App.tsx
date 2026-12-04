@@ -12,6 +12,8 @@ import { RulesModal } from './components/RulesModal';
 import { SettingsModal } from './components/SettingsModal';
 import type { Mode } from './lib/game/engine';
 import grainUrl from './assets/textures/grain.webp';
+import dragonUrl from './assets/fx/dragon.webp';
+import phoenixUrl from './assets/fx/phoenix.webp';
 
 type Route =
   | { name: 'home' }
@@ -72,6 +74,17 @@ export default function App() {
     sound.enabled = settings.sound;
     sound.setVolume(settings.volume);
   }, [settings.sound, settings.volume]);
+
+  // 空闲时预加载特效贴图，避免首次成龙/成凤时有延迟
+  useEffect(() => {
+    const t = setTimeout(() => {
+      for (const u of [dragonUrl, phoenixUrl]) {
+        const img = new Image();
+        img.src = u;
+      }
+    }, 1400);
+    return () => clearTimeout(t);
+  }, []);
 
   const start = useCallback(
     (name: 'local' | 'ai' | 'online', mode: Mode) => {

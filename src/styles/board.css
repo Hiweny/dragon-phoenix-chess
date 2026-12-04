@@ -416,3 +416,25 @@
 
 .piece .motif-sun path, .piece .motif-moon path { stroke: rgba(255, 255, 255, .6); stroke-width: 2; stroke-linecap: round; }
 .pc-octagon { stroke: rgba(255, 255, 255, .22); stroke-width: 1.4; }
+
+/* 特效贴图 */
+.fx-sprite { filter: drop-shadow(0 4px 12px rgba(70, 38, 0, .55)) drop-shadow(0 0 18px rgba(255, 198, 96, .8)); }
+.dragon-run { animation: dragonSwim 1.9s cubic-bezier(.3, .02, .25, 1) forwards; }
+@keyframes dragonSwim {
+  0% { transform: translateX(var(--from)); opacity: 0; }
+  10% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(var(--to)); opacity: 0; }
+}
+.dragon-sway { animation: swayY 1.1s ease-in-out infinite; }
+@keyframes swayY {
+  0%, 100% { transform: translateY(-7px) rotate(-1.6deg); }
+  50% { transform: translateY(7px) rotate(1.6deg); }
+}
+.phx-rise { animation: phxRise 2.8s var(--ease-out) forwards; }
+@keyframes phxRise {
+  0% { opacity: 0; transform: scale(.4) translateY(24px); }
+  16% { opacity: 1; transform: scale(1.02) translateY(0); }
+  68% { opacity: .95; transform: scale(1.1) translateY(-12px); }
+  100% { opacity: 0; transform: scale(1.24) translateY(-46px); }
+}

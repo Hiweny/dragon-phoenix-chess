@@ -11,15 +11,16 @@ await build({
   outdir: OUT,
   entryNames: 'app-[hash]',
   assetNames: 'a/[name]-[hash]',
+  publicPath: '/',
   format: 'esm',
   target: ['es2020'],
   jsx: 'automatic',
   loader: {
     '.png': 'dataurl',
-    '.webp': 'dataurl',
-    '.jpg': 'dataurl',
+    '.webp': 'file',
+    '.jpg': 'file',
     '.svg': 'dataurl',
-    '.woff2': 'dataurl',
+    '.woff2': 'file',
   },
   minify: true,
   define: { 'process.env.NODE_ENV': '"production"' },
@@ -39,7 +40,16 @@ if (cssFile) {
 }
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 
-const outFiles = fs.readdirSync(OUT);
+function walk(dir, base = '') {
+  const out = [];
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = base ? `${base}/${f.name}` : f.name;
+    if (f.isDirectory()) out.push(...walk(path.join(dir, f.name), rel));
+    else out.push(rel);
+  }
+  return out;
+}
+const outFiles = walk(OUT);
 const typeMap = (f) => {
   if (f.endsWith('.html')) return 'text/html; charset=utf-8';
   if (f.endsWith('.js')) return 'text/javascript; charset=utf-8';
