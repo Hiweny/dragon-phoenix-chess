@@ -350,6 +350,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings }: P
         </div>
       )}
 
+      <span id="fx-debug" style={{ display: 'none' }}>{fx.length}</span>
       <style>{`.spin{animation:spin 1s linear infinite}`}</style>
     </div>
   );

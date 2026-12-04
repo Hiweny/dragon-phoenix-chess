@@ -92,11 +92,17 @@ async function run() {
     await clickNode(page, 1, 1);
     await clickNode(page, 0, 2);
     await clickNode(page, 1, 0);
-    await clickNode(page, 0, 3);
-    await page.waitForTimeout(240);
+    const box = await page.locator('.board-svg').boundingBox();
+    const px = box.x + ((500 + 0 * 100) / 1000) * box.width;
+    const py = box.y + ((500 - 3 * 100) / 1000) * box.height;
+    await page.mouse.click(px, py);
+    await page.waitForTimeout(140);
+    log('fx-debug:', await page.locator('#fx-debug').innerText());
+    log('fx-layer 元素:', await page.locator('.fx-layer').count(), '龙:', await page.locator('.fx-dragon').count());
     await shot(page, '11-dragon-fx');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(520);
     await shot(page, '12-dragon-fx2');
+    log('fx-layer(second):', await page.locator('.fx-layer').count());
     log('成龙特效后棋子数:', await page.locator('.piece').count());
     await ctx.close();
   }
