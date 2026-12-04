@@ -114,12 +114,15 @@
 .modes {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  align-items: stretch;
   gap: 12px;
   width: min(100%, 480px);
   position: relative;
 }
 .mode-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
   padding: 18px 16px 16px;
   border-radius: var(--r-lg);
   border: 1px solid var(--panel-line);
@@ -163,7 +166,9 @@
 }
 .mode-card .mc-tag {
   display: inline-block;
-  margin-top: 10px;
+  margin-top: auto;
+  align-self: flex-start;
+  padding-top: 10px;
   font-size: 10.5px;
   letter-spacing: .1em;
   color: var(--ink-3);
@@ -183,8 +188,8 @@
 .home-actions .btn { width: 100%; }
 
 .home-foot {
-  margin-top: auto;
-  padding-top: 18px;
+  margin-top: 4px;
+  padding-top: 14px;
   font-size: 11px;
   color: var(--ink-3);
   letter-spacing: .1em;
@@ -589,3 +594,8 @@
   animation: badgePop .3s var(--ease-out);
 }
 @keyframes badgePop { from { transform: scale(.4); opacity: 0 } to { transform: none; opacity: 1 } }
+
+
+:root[data-theme="jade"] .mode-card:not(.on) { background: rgba(26, 40, 38, .88); }
+:root[data-theme="jade"] .mode-card:not(.on) .mc-desc { color: #c9c3b4; }
+:root[data-theme="night"] .mode-card:not(.on) { background: rgba(18, 30, 54, .88); }
