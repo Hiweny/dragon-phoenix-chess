@@ -261,10 +261,10 @@
 
 .phx-body { transform-box: fill-box; transform-origin: center; }
 .phx-feather {
-  fill: rgba(255, 214, 138, .55);
-  stroke: rgba(255, 238, 200, .9);
-  stroke-width: 1.2;
-  filter: blur(.6px);
+  fill: rgba(255, 224, 150, .78);
+  stroke: rgba(255, 246, 214, 1);
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 10px rgba(255, 210, 130, .9));
   transform-box: fill-box;
   transform-origin: center;
   animation: wingOpen 1.9s var(--ease-out) forwards;

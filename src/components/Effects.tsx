@@ -82,7 +82,7 @@ function PhoenixFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2:
         className="fx-beam fx-beam-phoenix"
         style={{ strokeDasharray: len, strokeDashoffset: len, ['--len' as any]: len }}
       />
-      <g transform={`translate(${cx} ${cy}) rotate(${ang})`} className="phx-body">
+      <g transform={`translate(${cx} ${cy}) rotate(${ang + 90})`} className="phx-body">
         <g transform="scale(1.3)">
         <g className="phx-wings">
           {[0, 1, 2].map((i) => (

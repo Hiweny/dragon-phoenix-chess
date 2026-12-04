@@ -94,6 +94,22 @@ async function run() {
     await ctx.close();
   }
 
+  // ---- 龙棋模式 ----
+  {
+    const { ctx, page } = await openPage(browser, { viewport: { width: 390, height: 844 } }, 'dragon');
+    await page.locator('.mode-card').first().click();
+    await page.waitForTimeout(400);
+    await page.locator('.btn-primary').first().click();
+    await page.waitForTimeout(900);
+    await clickNode(page, 0, 1);
+    await clickNode(page, 1, 1);
+    await clickNode(page, 0, 2);
+    await page.waitForTimeout(300);
+    await shot(page, '21-dragon-mode');
+    log('龙棋节点数:', await page.locator('.node').count(), '棋子:', await page.locator('.piece').count());
+    await ctx.close();
+  }
+
   // ---- 成龙特效 ----
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'fx');
@@ -180,6 +196,22 @@ async function run() {
     }
     log('AI 是否落子:', ok, '棋子数:', await page.locator('.piece').count());
     await shot(page, '14-ai-game');
+    try {
+      const input = page.locator('.chat-input .input').first();
+      if ((await input.count()) > 0) {
+        await input.fill('这局让着我点吧');
+        await page.locator('.chat-input button').first().click();
+        for (let i = 0; i < 24; i++) {
+          await page.waitForTimeout(700);
+          const n = await page.locator('.chat-list .msg').count();
+          if (n >= 3) break;
+        }
+        log('对话消息数:', await page.locator('.chat-list .msg').count());
+        await shot(page, '22-ai-chat');
+      }
+    } catch (e) {
+      log('AI 对话测试异常:', String(e).slice(0, 80));
+    }
     await ctx.close();
   }
 
