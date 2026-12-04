@@ -1,0 +1,497 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Game, type Color, type Mode, type SerializedGame } from '../lib/game/engine';
+import { Board } from '../components/Board';
+import { ChatBox, type ChatMsg } from '../components/ChatBox';
+import type { Settings } from '../lib/store';
+import { getPlayerId } from '../lib/store';
+import { sound } from '../lib/sound';
+import { RoomClient, fetchNewCode, type RoomInfo, type ServerMsg } from '../lib/net';
+import type { FxItem } from '../components/Effects';
+import { X, Copy, Check, LogIn, Plus, Flag, MessageSquare, RefreshCw, WifiOff } from '../components/icons';
+
+let fxId = 1;
+
+interface Props {
+  mode: Mode;
+  settings: Settings;
+  toast: (s: string) => void;
+  onExit: () => void;
+}
+
+type Stage = 'lobby' | 'connecting' | 'room';
+
+export function OnlineGame({ mode, settings, toast, onExit }: Props) {
+  const [stage, setStage] = useState<Stage>('lobby');
+  const [name, setName] = useState(settings.playerName || '');
+  const [joinCode, setJoinCode] = useState('');
+  const [room, setRoom] = useState<RoomInfo | null>(null);
+  const [game, setGame] = useState<Game | null>(null);
+  const [fx, setFx] = useState<FxItem[]>([]);
+  const [connState, setConnState] = useState<'idle' | 'connecting' | 'open' | 'closed'>('idle');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<{ winner: Color | null; draw: boolean; reason: string } | null>(null);
+  const [, force] = useState(0);
+  const rerender = () => force((v) => v + 1);
+
+  const clientRef = useRef<RoomClient | null>(null);
+  const gameRef = useRef<Game | null>(null);
+  const selRef = useRef<string | null>(null);
+  const roomRef = useRef<RoomInfo | null>(null);
+  const pidRef = useRef(getPlayerId());
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('room');
+    if (q) {
+      setJoinCode(q.toUpperCase());
+    }
+  }, []);
+
+  const handleMsg = useCallback((msg: ServerMsg) => {
+    switch (msg.t) {
+      case 'init': {
+        const g = new Game(msg.room.mode);
+        g.load(msg.game);
+        gameRef.current = g;
+        setGame(g);
+        setRoom(msg.room);
+        roomRef.current = msg.room;
+        selRef.current = null;
+        setStage('room');
+        setResult(
+          msg.room.overInfo
+            ? { winner: msg.room.overInfo.winner, draw: !!msg.room.overInfo.draw, reason: msg.room.overInfo.reason }
+            : null,
+        );
+        sound.play('join');
+        break;
+      }
+      case 'state': {
+        const g = gameRef.current || new Game(msg.room.mode);
+        g.load(msg.game);
+        g.selected = selRef.current;
+        gameRef.current = g;
+        setGame(g);
+        setRoom(msg.room);
+        roomRef.current = msg.room;
+        const items: FxItem[] = [];
+        for (const e of msg.effects || []) {
+          if ((e.type === 'dragon' || e.type === 'phoenix') && e.lines?.length) {
+            for (const line of e.lines) items.push({ id: fxId++, kind: e.type, line, color: e.color || 'red' });
+          }
+          if (e.type === 'place') sound.play(msg.by === msg.you ? 'place' : 'placeOpp');
+          if (e.type === 'move') sound.play('move');
+          if (e.type === 'capture') sound.play('capture');
+          if (e.type === 'dragon') sound.play('dragon');
+          if (e.type === 'phoenix') sound.play('phoenix');
+          if (e.type === 'win') sound.play(msg.room.you === e.color ? 'win' : 'lose');
+        }
+        if (items.length) setFx((prev) => [...prev, ...items]);
+        if (msg.room.status === 'over' && msg.room.overInfo) {
+          setResult({ winner: msg.room.overInfo.winner, draw: !!msg.room.overInfo.draw, reason: msg.room.overInfo.reason });
+        } else {
+          setResult(null);
+        }
+        break;
+      }
+      case 'chat':
+        setRoom((r) => (r ? { ...r, chat: [...r.chat, msg.msg] } : r));
+        if (msg.msg.from !== 'system' && msg.msg.from !== roomRef.current?.you) sound.play('select');
+        break;
+      case 'presence':
+      case 'room':
+        setRoom(msg.room);
+        roomRef.current = msg.room;
+        break;
+      case 'reject':
+        sound.play('error');
+        toast(msg.message);
+        break;
+      case 'error':
+        toast(msg.message);
+        break;
+      case 'rematch_vote':
+        toast('对手请求再来一局');
+        break;
+      default:
+        break;
+    }
+    rerender();
+  }, [toast]);
+
+  const connect = useCallback(
+    (code: string) => {
+      clientRef.current?.close();
+      setStage('connecting');
+      setConnState('connecting');
+      const cli = new RoomClient({
+        code: code.toUpperCase(),
+        pid: pidRef.current,
+        name: name.trim() || '棋客',
+        mode,
+        onMessage: handleMsg,
+        onOpen: () => {
+          setConnState('open');
+        },
+        onClose: () => setConnState('closed'),
+        onError: (e) => toast(e),
+      });
+      clientRef.current = cli;
+      cli.connect();
+    },
+    [name, mode, handleMsg, toast],
+  );
+
+  const createRoom = useCallback(async () => {
+    sound.init();
+    const code = await fetchNewCode();
+    connect(code);
+  }, [connect]);
+
+  const joinRoom = useCallback(() => {
+    const c = joinCode.trim().toUpperCase();
+    if (c.length < 4) {
+      toast('请输入房间码');
+      return;
+    }
+    sound.init();
+    connect(c);
+  }, [joinCode, connect, toast]);
+
+  useEffect(() => {
+    return () => {
+      clientRef.current?.close();
+    };
+  }, []);
+
+  const you = room?.you ?? null;
+  const g = game;
+  const myTurn = !!(g && you && g.current === you && g.phase !== 'gameover');
+
+  const handleNode = useCallback(
+    (id: string) => {
+      const gg = gameRef.current;
+      const r = roomRef.current;
+      if (!gg || !r || !r.you) return;
+      if (gg.phase === 'gameover' || r.status !== 'playing') return;
+      if (gg.current !== r.you) {
+        toast('还没轮到你');
+        return;
+      }
+      if (gg.phase === 'moving') {
+        const sel = selRef.current;
+        if (!sel) {
+          if (gg.board.get(id) !== r.you) return;
+          const tos = (gg.geom.adj[id] || []).filter((t) => !gg.board.get(t));
+          if (!tos.length) {
+            toast('该棋子无处可走');
+            return;
+          }
+          selRef.current = id;
+          gg.selected = id;
+          sound.play('select');
+          rerender();
+          return;
+        }
+        if (id === sel) {
+          selRef.current = null;
+          gg.selected = null;
+          rerender();
+          return;
+        }
+        if (gg.board.get(id) === r.you) {
+          selRef.current = id;
+          gg.selected = id;
+          sound.play('select');
+          rerender();
+          return;
+        }
+        if (!(gg.geom.adj[sel] || []).includes(id) || gg.board.get(id)) {
+          sound.play('error');
+          toast('只能移动到相邻空位');
+          return;
+        }
+        clientRef.current?.send({ t: 'move', move: { type: 'move', from: sel, to: id } });
+        selRef.current = null;
+        gg.selected = null;
+        return;
+      }
+      clientRef.current?.send({ t: 'move', move: { type: 'place', node: id } });
+    },
+    [toast],
+  );
+
+  const sendChat = useCallback(
+    (text: string) => {
+      clientRef.current?.send({ t: 'chat', text });
+    },
+    [],
+  );
+
+  const resign = useCallback(() => {
+    clientRef.current?.send({ t: 'resign' });
+  }, []);
+
+  const rematch = useCallback(() => {
+    clientRef.current?.send({ t: 'rematch' });
+    setResult(null);
+  }, []);
+
+  const copyCode = useCallback(async () => {
+    if (!room) return;
+    const shareUrl = `${location.origin}${location.pathname}?room=${room.code}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+      toast('邀请链接已复制');
+    } catch {
+      try {
+        await navigator.clipboard.writeText(room.code);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      } catch {
+        toast(`房间码：${room.code}`);
+      }
+    }
+  }, [room, toast]);
+
+  const messages: ChatMsg[] = useMemo(() => {
+    if (!room) return [];
+    return room.chat.map((c) => ({
+      id: c.id,
+      role: c.from === 'system' ? ('system' as const) : c.from === room.you ? ('me' as const) : ('other' as const),
+      text: c.from === 'system' ? c.text : `${c.name}：${c.text}`,
+    }));
+  }, [room]);
+
+  // ── 大厅 ──────────────────────────────────────────
+  if (stage === 'lobby' || stage === 'connecting') {
+    return (
+      <div className="game fade-in">
+        <div className="topbar">
+          <button className="tb-btn" onClick={onExit} aria-label="返回">
+            <X size={20} />
+          </button>
+          <div className="tb-title">联 机 对 弈 · {mode === 'dragon' ? '龙 棋' : '凤 棋'}</div>
+          <span style={{ width: 38 }} />
+        </div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="glass" style={{ width: 'min(100%, 420px)', padding: 24 }}>
+            <div className="field">
+              <label>你的称号</label>
+              <input
+                className="input"
+                value={name}
+                maxLength={12}
+                placeholder="给自己起个名字"
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+
+            <button className="btn btn-primary" style={{ width: '100%', marginBottom: 14 }} onClick={createRoom} disabled={stage === 'connecting'}>
+              <Plus size={16} /> 创建房间
+            </button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 14px', color: 'var(--ink-3)', fontSize: 11 }}>
+              <div style={{ flex: 1, height: 1, background: 'var(--panel-line)' }} />
+              或加入
+              <div style={{ flex: 1, height: 1, background: 'var(--panel-line)' }} />
+            </div>
+
+            <div className="row">
+              <input
+                className="input"
+                value={joinCode}
+                placeholder="房间码"
+                maxLength={8}
+                style={{ textTransform: 'uppercase', letterSpacing: '.2em', textAlign: 'center' }}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                onKeyDown={(e) => e.key === 'Enter' && joinRoom()}
+              />
+              <button className="btn" onClick={joinRoom} disabled={stage === 'connecting'}>
+                <LogIn size={16} /> 加入
+              </button>
+            </div>
+
+            <div className="hint" style={{ marginTop: 16 }}>
+              {stage === 'connecting' ? '正在连接服务器…' : '创建后把房间码或邀请链接发给对手，对方打开即可加入。支持断线自动重连。'}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!g || !room) {
+    return (
+      <div className="game fade-in">
+        <div className="topbar">
+          <button className="tb-btn" onClick={onExit}>
+            <X size={20} />
+          </button>
+          <div className="tb-title">联机对弈</div>
+          <span style={{ width: 38 }} />
+        </div>
+        <div className="center" style={{ padding: 40, color: 'var(--ink-3)' }}>
+          正在进入房间…
+        </div>
+      </div>
+    );
+  }
+
+  const oppColor: Color = you === 'red' ? 'blue' : 'red';
+  const oppName = room.players[oppColor]?.name || '等待对手';
+  const myName = room.players[you || 'red']?.name || '我';
+  const waiting = room.status === 'waiting' || !room.players[oppColor];
+
+  return (
+    <div className="game fade-in">
+      <div className="topbar">
+        <button
+          className="tb-btn"
+          onClick={() => {
+            clientRef.current?.send({ t: 'leave' });
+            clientRef.current?.close();
+            onExit();
+          }}
+          aria-label="离开"
+        >
+          <X size={20} />
+        </button>
+        <div className="tb-title">
+          房间 {room.code} · {mode === 'dragon' ? '龙棋' : '凤棋'}
+        </div>
+        <button className="tb-btn" onClick={copyCode} aria-label="复制邀请">
+          {copied ? <Check size={18} /> : <Copy size={18} />}
+        </button>
+      </div>
+
+      <div className="play-area">
+        <div className="board-col">
+          <div className="players">
+            <div className={`player-chip ${you} ${g.current === you && g.phase !== 'gameover' ? 'active' : ''}`}>
+              <div className="pc-dot" />
+              <div className="pc-info">
+                <div className="pc-name">{myName}（你）</div>
+                <div className="pc-meta">
+                  手 {you === 'red' ? g.hand.red : g.hand.blue} · 场 {g.getOnBoardCount(you || 'red')}
+                </div>
+              </div>
+            </div>
+            <div
+              className={`player-chip ${oppColor} right ${g.current === oppColor && g.phase !== 'gameover' ? 'active' : ''}`}
+            >
+              <div className="pc-dot" style={room.players[oppColor] && !room.players[oppColor]!.online ? { opacity: 0.35 } : undefined} />
+              <div className="pc-info">
+                <div className="pc-name">{oppName}</div>
+                <div className="pc-meta">
+                  手 {oppColor === 'red' ? g.hand.red : g.hand.blue} · 场 {g.getOnBoardCount(oppColor)}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="board-wrap">
+            <Board
+              game={g}
+              onNode={handleNode}
+              pieceStyle={settings.pieces}
+              effects={fx}
+              onEffectDone={(id) => setFx((prev) => prev.filter((x) => x.id !== id))}
+              disabled={!myTurn || waiting}
+            />
+          </div>
+
+          {waiting ? (
+            <div className="status-bar">
+              <span className="dot" />
+              <span>等待对手加入… 房间码 <b style={{ color: 'var(--gold)' }}>{room.code}</b></span>
+            </div>
+          ) : (
+            <div className="status-bar">
+              {connState !== 'open' ? <WifiOff size={14} /> : <span className="dot" />}
+              <span>{connState !== 'open' ? '连接中断，正在重连…' : g.getStatusText()}</span>
+            </div>
+          )}
+
+          <div className="dock">
+            <button className="btn btn-sm" onClick={() => setChatOpen(true)}>
+              <MessageSquare size={14} /> 对话
+            </button>
+            {room.status === 'over' ? (
+              <button className="btn btn-sm btn-primary" onClick={rematch}>
+                <RefreshCw size={14} /> 再来一局
+              </button>
+            ) : (
+              <button className="btn btn-sm" onClick={resign} disabled={waiting}>
+                <Flag size={14} /> 认输
+              </button>
+            )}
+          </div>
+        </div>
+
+        <aside className="side glass" style={{ padding: 14 }}>
+          <div
+            style={{
+              fontSize: 13,
+              color: 'var(--gold-soft)',
+              fontFamily: 'var(--font-serif)',
+              letterSpacing: '.1em',
+              marginBottom: 6,
+              display: 'flex',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span>对局对话</span>
+            <span style={{ color: 'var(--ink-3)', fontSize: 11, letterSpacing: 0 }}>{room.code}</span>
+          </div>
+          <ChatBox messages={messages} onSend={sendChat} placeholder="和对手聊两句…" height="calc(60vh - 120px)" />
+        </aside>
+      </div>
+
+      {chatOpen && (
+        <div className="modal-mask" onClick={() => setChatOpen(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>对局对话</h3>
+            <ChatBox messages={messages} onSend={sendChat} placeholder="和对手聊两句…" height="44vh" />
+            <div className="modal-actions">
+              <button className="btn" onClick={() => setChatOpen(false)}>
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {result && (
+        <div className="modal-mask">
+          <div className="modal" style={{ maxWidth: 380 }}>
+            <div className={`result ${result.winner === you ? 'win' : 'lose'}`}>
+              <div className="r-title">
+                {result.draw ? '和 棋' : result.winner === you ? '你 赢 了' : '你 输 了'}
+              </div>
+              <div className="r-sub">
+                {result.reason === 'resign' ? '对手认输' : result.reason === 'leave' ? '对手离开' : '对局结束'}
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button className="btn btn-primary" onClick={rematch}>
+                再来一局
+              </button>
+              <button
+                className="btn"
+                onClick={() => {
+                  clientRef.current?.close();
+                  onExit();
+                }}
+              >
+                返回
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

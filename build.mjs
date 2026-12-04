@@ -1,0 +1,55 @@
+import { build } from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const OUT = 'dist';
+fs.rmSync(OUT, { recursive: true, force: true });
+
+await build({
+  entryPoints: ['src/main.tsx'],
+  bundle: true,
+  outdir: OUT,
+  entryNames: 'app',
+  assetNames: 'a/[name]',
+  format: 'esm',
+  target: ['es2020'],
+  jsx: 'automatic',
+  loader: {
+    '.png': 'dataurl',
+    '.webp': 'dataurl',
+    '.jpg': 'dataurl',
+    '.svg': 'dataurl',
+    '.woff2': 'dataurl',
+  },
+  minify: true,
+
+  define: { 'process.env.NODE_ENV': '"production"' },
+  logLevel: 'warning',
+});
+
+fs.copyFileSync('index.html', path.join(OUT, 'index.html'));
+
+// 生成 worker 用的静态资源模块（base64）
+const files = fs.readdirSync(OUT);
+const typeMap = (f) => {
+  if (f.endsWith('.html')) return 'text/html; charset=utf-8';
+  if (f.endsWith('.js')) return 'text/javascript; charset=utf-8';
+  if (f.endsWith('.css')) return 'text/css; charset=utf-8';
+  if (f.endsWith('.json')) return 'application/json; charset=utf-8';
+  if (f.endsWith('.svg')) return 'image/svg+xml';
+  if (f.endsWith('.png')) return 'image/png';
+  if (f.endsWith('.ico')) return 'image/x-icon';
+  if (f.endsWith('.webp')) return 'image/webp';
+  return 'application/octet-stream';
+};
+const entries = [];
+for (const f of files) {
+  const buf = fs.readFileSync(path.join(OUT, f));
+  entries.push(`  ${JSON.stringify('/' + f)}: { t: ${JSON.stringify(typeMap(f))}, b: ${JSON.stringify(buf.toString('base64'))} }`);
+}
+const mod = `// 由 build.mjs 自动生成，请勿手改\nexport const ASSETS: Record<string, { t: string; b: string }> = {\n${entries.join(',\n')}\n};\n`;
+fs.mkdirSync('server', { recursive: true });
+fs.writeFileSync('server/assets.generated.ts', mod);
+
+const total = files.reduce((n, f) => n + fs.statSync(path.join(OUT, f)).size, 0);
+console.log(`前端构建完成：${files.length} 个文件，共 ${(total / 1024).toFixed(1)} KB`);
