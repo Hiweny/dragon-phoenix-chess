@@ -1,4 +1,4 @@
-import { Piece, type PieceStyle } from './Pieces';
+import { Piece, PieceDefs, type PieceStyle } from './Pieces';
 
 const STYLES: { key: PieceStyle; name: string }[] = [
   { key: 'gem', name: '玉璧' },
@@ -11,6 +11,7 @@ export function PiecesPreview() {
   return (
     <div style={{ padding: '20px 12px', overflow: 'auto' }}>
       <svg viewBox="0 0 460 620" style={{ width: '100%', maxWidth: 460, display: 'block', margin: '0 auto' }}>
+        <defs><PieceDefs /></defs>
         {STYLES.map((st, i) => (
           <g key={st.key} transform={`translate(0 ${i * 150 + 40})`}>
             <text x="8" y="10" fill="var(--ink-3)" fontSize="13" fontFamily="var(--font-sans)">

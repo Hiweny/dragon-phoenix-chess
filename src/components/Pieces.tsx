@@ -12,6 +12,24 @@ interface PieceProps {
   ghost?: boolean;
 }
 
+/** 棋子所需的渐变定义（任何渲染棋子的 SVG 都要包含一次） */
+export function PieceDefs() {
+  return (
+    <>
+      <radialGradient id="gradRed" cx="34%" cy="28%" r="76%">
+        <stop offset="0%" className="st-red-1" />
+        <stop offset="46%" className="st-red-2" />
+        <stop offset="100%" className="st-red-3" />
+      </radialGradient>
+      <radialGradient id="gradBlue" cx="34%" cy="28%" r="76%">
+        <stop offset="0%" className="st-blue-1" />
+        <stop offset="46%" className="st-blue-2" />
+        <stop offset="100%" className="st-blue-3" />
+      </radialGradient>
+    </>
+  );
+}
+
 /** 四角星路径 */
 const STAR4 = 'M0 -42 C5 -12 12 -5 42 0 C12 5 5 12 0 42 C-5 12 -12 5 -42 0 C-12 -5 -5 -12 0 -42 Z';
 /** 八芒星路径 */
@@ -86,7 +104,21 @@ export function Piece({ x, y, color, role, style, fresh, ghost }: PieceProps) {
             <circle r="40" fill={grad} className="pc-body matte" />
             <circle r="40" fill="none" className="pc-rim" />
             <circle r="29" fill="none" className="pc-hairline" />
-            {isRed ? <circle r="5.5" className="pc-core-dot" /> : <rect x="-5" y="-5" width="10" height="10" rx="1.6" className="pc-core-dot" />}
+            {isRed ? (
+              <g className="motif motif-sun">
+                <circle r="6" className="pc-core-dot" />
+                {[0, 90, 180, 270].map((a) => (
+                  <path key={a} d="M0 -11.5 L0 -15" transform={`rotate(${a})`} />
+                ))}
+              </g>
+            ) : (
+              <g className="motif motif-moon">
+                <rect x="-5.5" y="-5.5" width="11" height="11" rx="1.8" className="pc-core-dot" />
+                {[45, 135, 225, 315].map((a) => (
+                  <path key={a} d="M0 -12 L0 -15.5" transform={`rotate(${a})`} />
+                ))}
+              </g>
+            )}
             <ellipse cx="-11" cy="-15" rx="12" ry="6" className="pc-hi soft" />
           </>
         )}
@@ -95,6 +127,14 @@ export function Piece({ x, y, color, role, style, fresh, ghost }: PieceProps) {
           <>
             <circle r="40" fill={grad} className="pc-body" />
             <circle r="40" fill="none" className="pc-rim" />
+            <path
+              d={Array.from({ length: 8 }, (_, i) => {
+                const a = (Math.PI * 2 * i) / 8 - Math.PI / 8;
+                return `${i === 0 ? 'M' : 'L'}${(Math.cos(a) * 35).toFixed(1)} ${(Math.sin(a) * 35).toFixed(1)}`;
+              }).join(' ') + ' Z'}
+              fill="none"
+              className="pc-octagon"
+            />
             {isRed ? (
               <g className="motif motif-scale">
                 {[0, 1, 2].map((row) => (

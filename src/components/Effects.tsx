@@ -128,8 +128,8 @@ function DragonFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: 
         style={{ strokeDasharray: len, strokeDashoffset: len }}
       />
       <g transform={`translate(${x1} ${y1}) rotate(${ang})`}>
-        <g className="dragon-run" style={{ ['--run' as any]: `${len}px`, ['--dur' as any]: '1.9s' }}>
-          <g transform="scale(0.62)">
+        <g className="dragon-run" style={{ ['--run' as any]: `${len + 70}px`, ['--dur' as any]: '1.9s' }}>
+          <g transform="scale(0.92)">
             <DragonBody />
           </g>
         </g>

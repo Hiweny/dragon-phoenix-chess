@@ -247,7 +247,7 @@
   filter: drop-shadow(0 0 12px rgba(255, 216, 140, .8));
 }
 @keyframes runX {
-  from { transform: translateX(0); }
+  from { transform: translateX(-70px); }
   to { transform: translateX(var(--run)); }
 }
 .dragon-seg {
@@ -413,3 +413,6 @@
 
 .piece .motif-lotus path { fill: rgba(255, 232, 226, .42); stroke: rgba(255, 246, 240, .75); stroke-width: 1.4; }
 .piece .motif-ray path { stroke-width: 2.8; stroke: rgba(220, 240, 255, .72); }
+
+.piece .motif-sun path, .piece .motif-moon path { stroke: rgba(255, 255, 255, .6); stroke-width: 2; stroke-linecap: round; }
+.pc-octagon { stroke: rgba(255, 255, 255, .22); stroke-width: 1.4; }

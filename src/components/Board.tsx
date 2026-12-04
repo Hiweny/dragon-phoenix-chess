@@ -1,7 +1,7 @@
 import { useRef, useCallback } from 'react';
 import { Game, type Color } from '../lib/game/engine';
 import { getGeometry } from '../lib/game/geometry';
-import { Piece, type PieceStyle } from './Pieces';
+import { Piece, PieceDefs, type PieceStyle } from './Pieces';
 import { Effects, type FxItem } from './Effects';
 
 const U = 100;
@@ -95,16 +95,7 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
       aria-label="龙凤棋棋盘"
     >
       <defs>
-        <radialGradient id="gradRed" cx="34%" cy="28%" r="76%">
-          <stop offset="0%" className="st-red-1" />
-          <stop offset="46%" className="st-red-2" />
-          <stop offset="100%" className="st-red-3" />
-        </radialGradient>
-        <radialGradient id="gradBlue" cx="34%" cy="28%" r="76%">
-          <stop offset="0%" className="st-blue-1" />
-          <stop offset="46%" className="st-blue-2" />
-          <stop offset="100%" className="st-blue-3" />
-        </radialGradient>
+        <PieceDefs />
         <linearGradient id="plateGloss" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#ffffff" stopOpacity=".075" />
           <stop offset="38%" stopColor="#ffffff" stopOpacity="0" />

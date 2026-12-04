@@ -24,12 +24,15 @@ export type ServerMsg =
   | { t: 'rematch_vote'; by: Color }
   | { t: 'pong'; ts: number };
 
+const API_HOST = 'dpc.hiweny.kdns.fr';
+
 function wsBase(): string {
   const host = location.hostname;
-  if (host === 'localhost' || host === '127.0.0.1' || host === '') {
-    return 'wss://dpc.hiweny.kdns.fr';
+  if (host === API_HOST) {
+    return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
   }
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+  // 本地开发、GitHub Pages 等场景：联机服务统一走 Cloudflare
+  return `wss://${API_HOST}`;
 }
 
 export interface ConnectOptions {
@@ -143,7 +146,7 @@ export class RoomClient {
 
 export async function fetchNewCode(): Promise<string> {
   try {
-    const res = await fetch(`${wsBase().replace(/^ws/, 'http')}/api/newcode`);
+    const res = await fetch(`https://${API_HOST}/api/newcode`);
     const data = await res.json();
     if (data?.code) return data.code;
   } catch {
