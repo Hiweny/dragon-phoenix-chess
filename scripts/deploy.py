@@ -20,7 +20,10 @@ def req(method, path, data=None, raw=None, ctype=None):
     r = urllib.request.Request(API + path, data=body, headers=h, method=method)
     try:
         with urllib.request.urlopen(r, timeout=120) as resp:
-            return json.loads(resp.read().decode())
+            txt = resp.read().decode()
+            if not txt.strip():
+                return {"success": True, "status": resp.status}
+            return json.loads(txt)
     except urllib.error.HTTPError as e:
         try:
             return json.loads(e.read().decode())

@@ -83,6 +83,33 @@ async function run() {
     await ctx.close();
   }
 
+  // ---- 成龙特效 ----
+  {
+    const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'fx');
+    await page.locator('.btn-primary').first().click();
+    await page.waitForTimeout(700);
+    await clickNode(page, 0, 1);
+    await clickNode(page, 1, 1);
+    await clickNode(page, 0, 2);
+    await clickNode(page, 1, 0);
+    await clickNode(page, 0, 3);
+    await page.waitForTimeout(240);
+    await shot(page, '11-dragon-fx');
+    await page.waitForTimeout(500);
+    await shot(page, '12-dragon-fx2');
+    log('成龙特效后棋子数:', await page.locator('.piece').count());
+    await ctx.close();
+  }
+
+  // ---- 联机大厅 ----
+  {
+    const { ctx, page } = await openPage(browser, { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }, 'online');
+    await page.getByText('联机对战').click();
+    await page.waitForTimeout(700);
+    await shot(page, '13-online-lobby');
+    await ctx.close();
+  }
+
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'theme');
     for (const t of ['paper', 'night']) {
