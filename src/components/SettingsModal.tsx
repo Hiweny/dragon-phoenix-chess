@@ -16,10 +16,10 @@ const THEMES: { key: Settings['theme']; name: string; cls: string }[] = [
 ];
 
 const PIECES: { key: Settings['pieces']; name: string }[] = [
-  { key: 'gem', name: '玉石' },
+  { key: 'gem', name: '玉璧' },
   { key: 'stone', name: '围棋子' },
-  { key: 'seal', name: '印章' },
-  { key: 'orb', name: '灵珠' },
+  { key: 'star', name: '星芒' },
+  { key: 'scale', name: '鳞羽' },
 ];
 
 export function SettingsModal({ settings, onChange, onClose }: Props) {

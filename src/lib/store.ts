@@ -1,5 +1,5 @@
 export type ThemeName = 'jade' | 'paper' | 'night';
-export type PieceStyleName = 'gem' | 'stone' | 'seal' | 'orb';
+export type PieceStyleName = 'gem' | 'stone' | 'star' | 'scale';
 
 export interface ApiProfile {
   id: string;

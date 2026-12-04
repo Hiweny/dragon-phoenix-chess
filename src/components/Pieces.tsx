@@ -1,6 +1,6 @@
 import type { Color, Role } from '../lib/game/engine';
 
-export type PieceStyle = 'gem' | 'stone' | 'seal' | 'orb';
+export type PieceStyle = 'gem' | 'stone' | 'star' | 'scale';
 
 interface PieceProps {
   x: number;
@@ -12,42 +12,107 @@ interface PieceProps {
   ghost?: boolean;
 }
 
-/** 棋子渲染（SVG）。四种风格：玉石 / 围棋子 / 印章 / 灵珠 */
+/** 四角星路径 */
+const STAR4 = 'M0 -42 C5 -12 12 -5 42 0 C12 5 5 12 0 42 C-5 12 -12 5 -42 0 C-12 -5 -5 -12 0 -42 Z';
+/** 八芒星路径 */
+const STAR8 = Array.from({ length: 16 }, (_, i) => {
+  const r = i % 2 === 0 ? 40 : 16;
+  const a = (Math.PI * 2 * i) / 16 - Math.PI / 2;
+  return `${i === 0 ? 'M' : 'L'}${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
+}).join(' ') + ' Z';
+
+/**
+ * 棋子渲染（SVG）。
+ * 四种风格，且同一风格下红/蓝不仅颜色不同，纹样/轮廓也不同：
+ *  gem   玉璧——中心穿孔，红为四瓣云纹，蓝为八芒放射
+ *  star  星芒——红为四角星，蓝为八角星
+ *  stone 围棋子——哑光，红心中一点，蓝心中一方
+ *  scale 鳞羽——红刻龙鳞，蓝刻凤羽
+ */
 export function Piece({ x, y, color, role, style, fresh, ghost }: PieceProps) {
-  const grad = color === 'red' ? 'url(#gradRed)' : 'url(#gradBlue)';
-  const cls = `piece piece-${color} ${role !== 'normal' ? `is-${role}` : ''} ${fresh ? 'is-fresh' : ''} ${ghost ? 'is-ghost' : ''}`;
+  const isRed = color === 'red';
+  const grad = isRed ? 'url(#gradRed)' : 'url(#gradBlue)';
+  const cls = `piece piece-${color} style-${style} ${role !== 'normal' ? `is-${role}` : ''} ${
+    fresh ? 'is-fresh' : ''
+  } ${ghost ? 'is-ghost' : ''}`;
 
   return (
     <g transform={`translate(${x} ${y})`} className={cls}>
-      <ellipse cx="0" cy={style === 'seal' ? 30 : 32} rx={style === 'seal' ? 32 : 36} ry="9" className="pc-shadow" />
+      <ellipse cx="0" cy="33" rx="34" ry="8" className="pc-shadow" />
       <g className="pc-anim">
-        {style === 'seal' ? (
-          <>
-            <rect x="-38" y="-38" width="76" height="76" rx="12" fill={grad} className="pc-body" />
-            <rect x="-38" y="-38" width="76" height="76" rx="12" fill="none" className="pc-rim" />
-            <rect x="-28" y="-28" width="56" height="56" rx="7" fill="none" className="pc-inner" />
-            <path d="M-14 6 L0 -18 L14 6" fill="none" className="pc-mark" />
-            <circle cx="0" cy="-4" r="4" className="pc-mark-fill" />
-          </>
-        ) : style === 'stone' ? (
+        {style === 'gem' && (
           <>
             <circle r="40" fill={grad} className="pc-body" />
             <circle r="40" fill="none" className="pc-rim" />
-            <path d="M-24 -22 A30 30 0 0 1 6 -34" fill="none" className="pc-hi-line" />
+            <circle r="30" fill="none" className="pc-groove" />
+            <circle r="15" className="pc-hole" />
+            <circle r="15" fill="none" className="pc-hole-ring" />
+            {isRed ? (
+              <g className="motif">
+                {[0, 90, 180, 270].map((a) => (
+                  <path key={a} d="M0 -22 C3.4 -18 3.4 -17 0 -15.5 C-3.4 -17 -3.4 -18 0 -22 Z" transform={`rotate(${a})`} />
+                ))}
+              </g>
+            ) : (
+              <g className="motif">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <path key={i} d="M0 -17 L0 -24" transform={`rotate(${i * 45})`} />
+                ))}
+              </g>
+            )}
+            <ellipse cx="-10" cy="-14" rx="15" ry="9" className="pc-hi" />
           </>
-        ) : style === 'orb' ? (
+        )}
+
+        {style === 'star' && (
           <>
-            <circle r="30" fill={grad} className="pc-body" />
-            <circle r="40" fill="none" className="pc-orbit" />
-            <circle r="30" fill="none" className="pc-rim" />
-            <circle cx="-9" cy="-10" r="9" className="pc-hi" />
+            {isRed ? (
+              <path d={STAR4} fill={grad} className="pc-body" />
+            ) : (
+              <path d={STAR8} fill={grad} className="pc-body" />
+            )}
+            <path d={isRed ? STAR4 : STAR8} fill="none" className="pc-rim" />
+            <circle r="13" className="pc-core-dot" />
+            <ellipse cx="-8" cy="-12" rx="9" ry="5" className="pc-hi" />
           </>
-        ) : (
+        )}
+
+        {style === 'stone' && (
+          <>
+            <circle r="40" fill={grad} className="pc-body matte" />
+            <circle r="40" fill="none" className="pc-rim" />
+            <circle r="29" fill="none" className="pc-hairline" />
+            {isRed ? <circle r="5.5" className="pc-core-dot" /> : <rect x="-5" y="-5" width="10" height="10" rx="1.6" className="pc-core-dot" />}
+            <ellipse cx="-11" cy="-15" rx="12" ry="6" className="pc-hi soft" />
+          </>
+        )}
+
+        {style === 'scale' && (
           <>
             <circle r="40" fill={grad} className="pc-body" />
             <circle r="40" fill="none" className="pc-rim" />
-            <ellipse cx="-11" cy="-14" rx="17" ry="11" className="pc-hi" />
-            <ellipse cx="8" cy="14" rx="22" ry="12" className="pc-glow" />
+            {isRed ? (
+              <g className="motif motif-scale">
+                {[0, 1, 2].map((row) => (
+                  <path
+                    key={row}
+                    d={Array.from({ length: 5 }, (_, i) => {
+                      const cx = -24 + i * 12 - (row % 2) * 6;
+                      const cy = -12 + row * 13;
+                      return `M${cx - 6} ${cy} Q${cx} ${cy + 7} ${cx + 6} ${cy}`;
+                    }).join(' ')}
+                  />
+                ))}
+              </g>
+            ) : (
+              <g className="motif motif-feather">
+                {Array.from({ length: 9 }).map((_, i) => (
+                  <path key={i} d={`M0 4 L${-3 - i * 1.2} ${-24 - i * 1.4}`} transform={`rotate(${-60 + i * 15})`} />
+                ))}
+              </g>
+            )}
+            <circle r="7" className="pc-core-dot" />
+            <ellipse cx="-10" cy="-14" rx="13" ry="7" className="pc-hi" />
           </>
         )}
 

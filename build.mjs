@@ -9,8 +9,8 @@ await build({
   entryPoints: ['src/main.tsx'],
   bundle: true,
   outdir: OUT,
-  entryNames: 'app',
-  assetNames: 'a/[name]',
+  entryNames: 'app-[hash]',
+  assetNames: 'a/[name]-[hash]',
   format: 'esm',
   target: ['es2020'],
   jsx: 'automatic',
@@ -22,15 +22,24 @@ await build({
     '.woff2': 'dataurl',
   },
   minify: true,
-
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'warning',
 });
 
-fs.copyFileSync('index.html', path.join(OUT, 'index.html'));
-
-// 生成 worker 用的静态资源模块（base64）
 const files = fs.readdirSync(OUT);
+const jsFile = files.find((f) => f.endsWith('.js'));
+const cssFile = files.find((f) => f.endsWith('.css'));
+let html = fs.readFileSync('index.html', 'utf8');
+
+if (jsFile) html = html.replace('/app.js', '/' + jsFile);
+if (cssFile) {
+  const css = fs.readFileSync(path.join(OUT, cssFile), 'utf8');
+  html = html.replace(/<link rel="stylesheet" href="\/app\.css"\s*\/?>/, `<style>${css}</style>`);
+  fs.rmSync(path.join(OUT, cssFile), { force: true });
+}
+fs.writeFileSync(path.join(OUT, 'index.html'), html);
+
+const outFiles = fs.readdirSync(OUT);
 const typeMap = (f) => {
   if (f.endsWith('.html')) return 'text/html; charset=utf-8';
   if (f.endsWith('.js')) return 'text/javascript; charset=utf-8';
@@ -43,13 +52,15 @@ const typeMap = (f) => {
   return 'application/octet-stream';
 };
 const entries = [];
-for (const f of files) {
+for (const f of outFiles) {
   const buf = fs.readFileSync(path.join(OUT, f));
-  entries.push(`  ${JSON.stringify('/' + f)}: { t: ${JSON.stringify(typeMap(f))}, b: ${JSON.stringify(buf.toString('base64'))} }`);
+  entries.push(
+    `  ${JSON.stringify('/' + f)}: { t: ${JSON.stringify(typeMap(f))}, b: ${JSON.stringify(buf.toString('base64'))} }`,
+  );
 }
 const mod = `// 由 build.mjs 自动生成，请勿手改\nexport const ASSETS: Record<string, { t: string; b: string }> = {\n${entries.join(',\n')}\n};\n`;
 fs.mkdirSync('server', { recursive: true });
 fs.writeFileSync('server/assets.generated.ts', mod);
 
-const total = files.reduce((n, f) => n + fs.statSync(path.join(OUT, f)).size, 0);
-console.log(`前端构建完成：${files.length} 个文件，共 ${(total / 1024).toFixed(1)} KB`);
+const total = outFiles.reduce((n, f) => n + fs.statSync(path.join(OUT, f)).size, 0);
+console.log(`前端构建完成：${outFiles.length} 个文件，共 ${(total / 1024).toFixed(1)} KB`);
