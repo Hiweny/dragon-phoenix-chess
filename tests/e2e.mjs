@@ -14,7 +14,7 @@ function log(...a) {
 }
 
 async function openPage(browser, opts, tag) {
-  const ctx = await browser.newContext({ locale: 'zh-CN', deviceScaleFactor: 2, ...opts });
+  const ctx = await browser.newContext({ locale: 'zh-CN', deviceScaleFactor: 1.5, ...opts });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`[${tag}] pageerror: ${e.message}`));
   page.on('console', (m) => {
@@ -23,6 +23,10 @@ async function openPage(browser, opts, tag) {
   await page.goto(base, { waitUntil: 'networkidle', timeout: 45000 });
   await page.waitForTimeout(900);
   return { ctx, page };
+}
+
+async function shot(page, name) {
+  await page.screenshot({ path: `${outDir}/${name}.jpg`, type: 'jpeg', quality: 82 });
 }
 
 async function clickNode(page, x, y) {
@@ -39,43 +43,43 @@ async function run() {
 
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'desktop');
-    await page.screenshot({ path: `${outDir}/01-home-desktop.png` });
+    await shot(page, '01-home-desktop');
     log('首页标题:', await page.locator('.hero-title').innerText());
 
     await page.locator('.btn-primary').first().click();
     await page.waitForTimeout(900);
-    await page.screenshot({ path: `${outDir}/02-game-desktop.png` });
+    await shot(page, '02-game-desktop');
     log('进入对局，棋盘节点数:', await page.locator('.node').count());
 
     await clickNode(page, 0, 1);
     let pieces = await page.locator('.piece').count();
     log('落子后棋子数:', pieces);
-    await page.screenshot({ path: `${outDir}/03-after-move.png` });
+    await shot(page, '03-after-move');
 
     await clickNode(page, 0, -1);
     pieces = await page.locator('.piece').count();
     log('双方各落一子后:', pieces);
-    await page.screenshot({ path: `${outDir}/04-two-pieces.png` });
+    await shot(page, '04-two-pieces');
 
     await page.locator('.tb-btn').first().click();
     await page.waitForTimeout(600);
-    await page.screenshot({ path: `${outDir}/05-back-home.png` });
+    await shot(page, '05-back-home');
 
     await ctx.close();
   }
 
   {
     const { ctx, page } = await openPage(browser, { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }, 'mobile');
-    await page.screenshot({ path: `${outDir}/06-home-mobile.png` });
+    await shot(page, '06-home-mobile');
     await page.locator('.btn-primary').first().click();
     await page.waitForTimeout(900);
-    await page.screenshot({ path: `${outDir}/07-game-mobile.png` });
+    await shot(page, '07-game-mobile');
     await clickNode(page, 1, 1);
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${outDir}/08-mobile-piece.png` });
+    await shot(page, '08-mobile-piece');
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${outDir}/09-mobile-landscape.png` });
+    await shot(page, '09-mobile-landscape');
     await ctx.close();
   }
 
@@ -86,7 +90,7 @@ async function run() {
         document.documentElement.dataset.theme = theme;
       }, t);
       await page.waitForTimeout(400);
-      await page.screenshot({ path: `${outDir}/10-theme-${t}.png` });
+      await shot(page, `10-theme-${t}`);
     }
     await ctx.close();
   }

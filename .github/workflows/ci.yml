@@ -33,6 +33,8 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,3 +58,13 @@ jobs:
           name: shots
           path: shots/
           retention-days: 7
+      - name: 发布截图到 shots 分支
+        if: always()
+        run: |
+          cd shots
+          git init -q
+          git config user.email "bot@dpc.local"
+          git config user.name "dpc-bot"
+          git add -A
+          git commit -qm "shots $(date -u +%Y%m%d-%H%M%S)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:shots
