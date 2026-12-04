@@ -7,6 +7,7 @@ import { sound } from '../lib/sound';
 import { aiChat, applyAIMove, checkWeakCommand, decideMove, fallbackMove } from '../lib/ai';
 import type { FxItem } from '../components/Effects';
 import { X, RotateCcw, MessageSquare, Volume2, VolumeX, Flag, Settings as SettingsIcon, Loader2 } from '../components/icons';
+import { HandDots } from '../components/HandDots';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let fxId = 1;
@@ -18,9 +19,10 @@ interface Props {
   toast: (s: string) => void;
   onExit: () => void;
   onSettings: () => void;
+  onRules: () => void;
 }
 
-export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings }: Props) {
+export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onRules }: Props) {
   const gameRef = useRef(new Game(mode));
   const [, setTick] = useState(0);
   const force = useCallback(() => setTick((t) => t + 1), []);
@@ -245,6 +247,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings }: P
                 <div className="pc-meta">
                   手 {g.hand.red} · 场 {g.getOnBoardCount('red')}
                 </div>
+                <HandDots n={g.hand.red} total={mode === 'dragon' ? 9 : 12} />
               </div>
             </div>
             <div className={`player-chip blue right ${g.current === 'blue' && g.phase !== 'gameover' ? 'active' : ''}`}>
@@ -254,6 +257,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings }: P
                 <div className="pc-meta">
                   手 {g.hand.blue} · 场 {g.getOnBoardCount('blue')}
                 </div>
+                <HandDots n={g.hand.blue} total={mode === 'dragon' ? 9 : 12} />
               </div>
             </div>
           </div>
@@ -290,8 +294,8 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings }: P
               </>
             )}
             {!vsAI && (
-              <button className="btn btn-sm" onClick={() => setMuted((m) => !m)}>
-                {muted ? <VolumeX size={14} /> : <Volume2 size={14} />} 音效
+              <button className="btn btn-sm" onClick={onRules}>
+                棋规
               </button>
             )}
           </div>

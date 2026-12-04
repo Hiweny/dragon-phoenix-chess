@@ -321,3 +321,17 @@
   25% { opacity: 1; }
   100% { opacity: 0; transform: translate(calc(var(--mx) * .8), calc(var(--my) - 70px)) scale(1.1); }
 }
+
+/* 棋盘后方的柔光，填充周边留白 */
+.board-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent 72%);
+  filter: blur(28px);
+  opacity: .30;
+  pointer-events: none;
+  z-index: 0;
+}
+.board-svg { position: relative; z-index: 1; }

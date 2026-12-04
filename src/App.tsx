@@ -86,6 +86,7 @@ export default function App() {
             toast={toast}
             onExit={() => setRoute({ name: 'home' })}
             onSettings={() => setShowSettings(true)}
+            onRules={() => setShowRules(true)}
           />
         )}
         {route.name === 'ai' && (
@@ -96,6 +97,7 @@ export default function App() {
             toast={toast}
             onExit={() => setRoute({ name: 'home' })}
             onSettings={() => setShowSettings(true)}
+            onRules={() => setShowRules(true)}
           />
         )}
         {route.name === 'online' && (

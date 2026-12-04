@@ -128,6 +128,68 @@ async function run() {
     await ctx.close();
   }
 
+
+  // ---- AI 对局 ----
+  {
+    const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'ai');
+    await page.getByText('与 AI 对弈').click();
+    await page.waitForTimeout(800);
+    await clickNode(page, 0, 1);
+    let ok = false;
+    for (let i = 0; i < 60; i++) {
+      await page.waitForTimeout(500);
+      const n = await page.locator('.piece').count();
+      if (n >= 2) {
+        ok = true;
+        break;
+      }
+    }
+    log('AI 是否落子:', ok, '棋子数:', await page.locator('.piece').count());
+    await shot(page, '14-ai-game');
+    await ctx.close();
+  }
+
+  // ---- 联机双端 ----
+  {
+    const ctxA = await browser.newContext({ viewport: { width: 1100, height: 820 }, locale: 'zh-CN' });
+    const pageA = await ctxA.newPage();
+    pageA.on('pageerror', (e) => errors.push('[onlineA] ' + e.message));
+    await pageA.goto(base, { waitUntil: 'networkidle' });
+    await pageA.getByText('联机对战').click();
+    await pageA.getByPlaceholder('给自己起个名字').fill('甲');
+    await pageA.getByText('创建房间').click();
+    let code = '';
+    for (let i = 0; i < 40; i++) {
+      await pageA.waitForTimeout(400);
+      const el = pageA.locator('[data-code]');
+      if ((await el.count()) > 0) {
+        code = (await el.getAttribute('data-code')) || '';
+        break;
+      }
+    }
+    log('房间码:', code);
+    await shot(pageA, '15-online-waiting');
+
+    if (code) {
+      const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-CN' });
+      const pageB = await ctxB.newPage();
+      pageB.on('pageerror', (e) => errors.push('[onlineB] ' + e.message));
+      await pageB.goto(`${base}?room=${code}`, { waitUntil: 'networkidle' });
+      await pageB.waitForTimeout(2600);
+
+      await clickNode(pageA, 0, 1);
+      await pageB.waitForTimeout(1400);
+      log('B 端看到棋子数:', await pageB.locator('.piece').count());
+      await clickNode(pageB, 0, -1);
+      await pageA.waitForTimeout(1400);
+      log('A 端看到棋子数:', await pageA.locator('.piece').count());
+      await shot(pageA, '16-online-game');
+      await shot(pageB, '17-online-mobile');
+      await ctxB.close();
+    }
+    await ctxA.close();
+  }
+
   await browser.close();
 
   log('控制台错误数:', errors.length);

@@ -548,3 +548,22 @@
 }
 :root[data-theme="paper"] .player-chip { background: rgba(255, 253, 247, .82); }
 :root[data-theme="paper"] .status-bar { color: var(--ink-2); }
+
+/* 手牌小点 */
+.hand-dots {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  max-width: 96px;
+}
+.hand-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(128, 128, 128, .28);
+  transition: all .3s var(--ease);
+}
+.player-chip.red .hand-dots span.on { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.player-chip.blue .hand-dots span.on { background: var(--blue); box-shadow: 0 0 6px var(--blue); }
+.player-chip.right .hand-dots { margin-left: auto; justify-content: flex-end; }

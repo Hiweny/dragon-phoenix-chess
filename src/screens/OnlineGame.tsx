@@ -8,6 +8,7 @@ import { sound } from '../lib/sound';
 import { RoomClient, fetchNewCode, type RoomInfo, type ServerMsg } from '../lib/net';
 import type { FxItem } from '../components/Effects';
 import { X, Copy, Check, LogIn, Plus, Flag, MessageSquare, RefreshCw, WifiOff } from '../components/icons';
+import { HandDots } from '../components/HandDots';
 
 let fxId = 1;
 
@@ -40,12 +41,6 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
   const roomRef = useRef<RoomInfo | null>(null);
   const pidRef = useRef(getPlayerId());
 
-  useEffect(() => {
-    const q = new URLSearchParams(location.search).get('room');
-    if (q) {
-      setJoinCode(q.toUpperCase());
-    }
-  }, []);
 
   const handleMsg = useCallback((msg: ServerMsg) => {
     switch (msg.t) {
@@ -163,6 +158,17 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
       clientRef.current?.close();
     };
   }, []);
+
+  const autoJoinRef = useRef(false);
+  useEffect(() => {
+    if (autoJoinRef.current) return;
+    const q = new URLSearchParams(location.search).get('room');
+    if (q && q.length >= 4) {
+      autoJoinRef.current = true;
+      setJoinCode(q.toUpperCase());
+      connect(q.toUpperCase());
+    }
+  }, [connect]);
 
   const you = room?.you ?? null;
   const g = game;
@@ -359,7 +365,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
         >
           <X size={20} />
         </button>
-        <div className="tb-title">
+        <div className="tb-title" data-code={room.code}>
           房间 {room.code} · {mode === 'dragon' ? '龙棋' : '凤棋'}
         </div>
         <button className="tb-btn" onClick={copyCode} aria-label="复制邀请">
@@ -377,6 +383,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
                 <div className="pc-meta">
                   手 {you === 'red' ? g.hand.red : g.hand.blue} · 场 {g.getOnBoardCount(you || 'red')}
                 </div>
+                <HandDots n={you === 'red' ? g.hand.red : g.hand.blue} total={mode === 'dragon' ? 9 : 12} />
               </div>
             </div>
             <div
@@ -388,6 +395,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
                 <div className="pc-meta">
                   手 {oppColor === 'red' ? g.hand.red : g.hand.blue} · 场 {g.getOnBoardCount(oppColor)}
                 </div>
+                <HandDots n={oppColor === 'red' ? g.hand.red : g.hand.blue} total={mode === 'dragon' ? 9 : 12} />
               </div>
             </div>
           </div>
