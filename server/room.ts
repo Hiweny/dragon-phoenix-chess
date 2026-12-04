@@ -5,7 +5,7 @@
 import { Game, type SerializedGame } from '../src/lib/game/engine';
 import { ASSETS } from './assets.generated';
 
-function serveAsset(pathname: string): Response {
+function buildAssetResponse(pathname: string): Response | null {
   let key = pathname;
   let a = ASSETS[key];
   if (!a) {
@@ -14,15 +14,39 @@ function serveAsset(pathname: string): Response {
       a = ASSETS[key];
     }
   }
-  if (!a) return new Response('Not Found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (!a) return null;
   const bin = Uint8Array.from(atob(a.b), (c) => c.charCodeAt(0));
   const isHtml = a.t.startsWith('text/html');
   return new Response(bin, {
     headers: {
       'content-type': a.t,
-      'cache-control': isHtml ? 'no-cache, must-revalidate' : 'public, max-age=31536000, immutable',
+      'cache-control': isHtml ? 'public, max-age=60, must-revalidate' : 'public, max-age=31536000, immutable',
     },
   });
+}
+
+async function serveAsset(pathname: string, ctx: any): Promise<Response> {
+  // 边缘缓存：HTML 等静态资源命中缓存后 TTFB 极低
+  const cache = (globalThis as any).caches?.default;
+  const key = new Request('https://asset.local' + pathname, { method: 'GET' });
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) return hit;
+    } catch {
+      /* ignore */
+    }
+  }
+  const res = buildAssetResponse(pathname);
+  if (!res) return new Response('Not Found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (cache) {
+    try {
+      ctx.waitUntil(cache.put(key, res.clone()));
+    } catch {
+      /* ignore */
+    }
+  }
+  return res;
 }
 
 export type Color = 'red' | 'blue';
@@ -457,7 +481,7 @@ export class Room {
 }
 
 export default {
-  async fetch(request: Request, env: any): Promise<Response> {
+  async fetch(request: Request, env: any, ctx: any): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/ws') {
       const code = (url.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -481,6 +505,6 @@ export default {
         headers: { 'content-type': 'application/json; charset=utf-8' },
       });
     }
-    return serveAsset(url.pathname);
+    return serveAsset(url.pathname, ctx);
   },
 };
