@@ -14,7 +14,7 @@
       // 主题：用户手动选过就用他的；否则跟随系统深浅色
       try {
         var st = JSON.parse(localStorage.getItem('dpc-settings-v1') || '{}');
-        var th = st.theme;
+        var th = st.themePinned ? st.theme : null;
         if (!th) {
           th = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'mist' : 'night';
         }

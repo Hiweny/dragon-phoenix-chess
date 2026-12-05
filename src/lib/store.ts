@@ -16,6 +16,8 @@ export interface ApiProfile {
 
 export interface Settings {
   theme: ThemeName;
+  /** 用户是否手动选过主题（否则跟随系统） */
+  themePinned?: boolean;
   /** 红方棋子样式 */
   redPiece: RedStyle;
   /** 蓝方棋子样式 */
@@ -37,6 +39,7 @@ export const DEFAULT_PERSONA = `你是「星子」，一位从容优雅的棋手
 
 export const defaultSettings: Settings = {
   theme: 'jade',
+  themePinned: false,
   redPiece: 'apple',
   bluePiece: 'orbit',
   sound: true,
@@ -87,8 +90,8 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...defaultSettings, theme: systemTheme() };
     const parsed = JSON.parse(raw);
-    // 用户从未选过主题时，跟随系统深浅色
-    const theme = (parsed.theme as ThemeName) || systemTheme();
+    // 用户没有手动选过主题时，始终跟随系统深浅色
+    const theme = parsed.themePinned ? ((parsed.theme as ThemeName) || systemTheme()) : systemTheme();
     return {
       ...defaultSettings,
       ...parsed,

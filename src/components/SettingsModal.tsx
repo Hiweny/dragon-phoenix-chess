@@ -70,7 +70,7 @@ export function SettingsModal({ settings, onChange, onClose }: Props) {
                     key={t.key}
                     className={`theme-swatch ${settings.theme === t.key ? 'on' : ''}`}
                     onClick={() => {
-                      onChange({ theme: t.key });
+                      onChange({ theme: t.key, themePinned: true });
                       sound.play('click');
                     }}
                   >

@@ -723,7 +723,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
                     key={k}
                     className={`theme-swatch ${settings.theme === k ? 'on' : ''}`}
                     onClick={() => {
-                      onUpdate({ theme: k });
+                      onUpdate({ theme: k, themePinned: true });
                       sound.play('click');
                     }}
                   >
