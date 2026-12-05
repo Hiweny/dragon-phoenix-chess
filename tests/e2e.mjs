@@ -186,26 +186,24 @@ async function run() {
     await ctx.close();
   }
 
-  // ---- 成凤特效 ----
+  // ---- 成凤特效 + 吃两颗的选中反馈 ----
   {
-    const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'phx');
+    const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'phoenix4');
     await page.locator('.btn-primary').first().click();
     await page.waitForTimeout(700);
-    await clickNode(page, 0, 1);
-    await clickNode(page, 1, 1);
-    await clickNode(page, 0, 2);
-    await clickNode(page, 1, 0);
-    await clickNode(page, 0, 3);
-    await page.waitForTimeout(300);
-    await clickNode(page, 1, 1); // 吃掉蓝子，结束吃子
-    await page.waitForTimeout(500);
-    await clickNode(page, 3, 0);
-    await clickNode(page, 0, 4);
-    await page.waitForTimeout(300);
-    log('成凤阶段 fx:', await page.locator('.fx-phoenix').count(), '状态:', await page.locator('.status-bar').innerText());
+    await clickNode(page, 0, 4); // 四子成凤
+    await page.waitForTimeout(220);
+    log('成凤 fx:', await page.locator('.fx-phoenix').count(), '状态:', await page.locator('.status-bar').innerText());
     await shot(page, '19-phoenix-fx');
     await page.waitForTimeout(600);
     await shot(page, '20-phoenix-fx2');
+    await clickNode(page, 1, 0); // 选第一颗
+    log('吃子选中高亮:', await page.locator('.eat-pick-ring').count(), '状态:', await page.locator('.status-bar').innerText());
+    await shot(page, '19b-phoenix-pick');
+    await clickNode(page, 2, 0); // 第二颗，一并吃掉
+    await page.waitForTimeout(400);
+    log('吃完两颗后棋子数:', await page.locator('.piece').count());
+    await shot(page, '19c-phoenix-eaten');
     await ctx.close();
   }
 
@@ -287,6 +285,14 @@ async function run() {
     }
     log('房间码:', code);
     await shot(pageA, '15-online-waiting');
+    if ((await pageA.locator('[aria-label="外观"]').count()) > 0) {
+      await pageA.locator('[aria-label="外观"]').click();
+      await pageA.waitForTimeout(400);
+      await shot(pageA, '15b-online-look');
+      await pageA.locator('.modal-actions .btn-primary').last().click();
+      await pageA.waitForTimeout(300);
+      await shot(pageA, '15c-online-after-look');
+    }
 
     if (code) {
       const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-CN' });

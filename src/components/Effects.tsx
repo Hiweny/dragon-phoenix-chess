@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Color } from '../lib/game/engine';
 import type { Geometry } from '../lib/game/geometry';
 import dragonImg from '../assets/fx/dragon.webp';
@@ -9,6 +9,8 @@ export interface FxItem {
   kind: 'dragon' | 'phoenix';
   line: string[];
   color: Color;
+  /** 多条同时成立时依次出场，避免糊成一团 */
+  delay?: number;
 }
 
 const U = 100;
@@ -119,6 +121,7 @@ function PhoenixFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2:
 
 function Fx({ item, geom, onDone }: { item: FxItem; geom: Geometry; onDone: (id: number) => void }) {
   const done = useRef(false);
+  const [show, setShow] = useState(!item.delay);
   const first = geom.cellById[item.line[0]];
   const last = geom.cellById[item.line[item.line.length - 1]];
   const x1 = px(first.x);
@@ -127,6 +130,13 @@ function Fx({ item, geom, onDone }: { item: FxItem; geom: Geometry; onDone: (id:
   const y2 = py(last.y);
 
   useEffect(() => {
+    if (!item.delay) return;
+    const t = setTimeout(() => setShow(true), item.delay);
+    return () => clearTimeout(t);
+  }, [item.delay]);
+
+  useEffect(() => {
+    if (!show) return;
     const t = setTimeout(
       () => {
         if (!done.current) {
@@ -134,10 +144,12 @@ function Fx({ item, geom, onDone }: { item: FxItem; geom: Geometry; onDone: (id:
           onDone(item.id);
         }
       },
-      item.kind === 'phoenix' ? 2900 : 2300,
+      (item.kind === 'phoenix' ? 2900 : 2300) + (item.delay || 0),
     );
     return () => clearTimeout(t);
-  }, [item.id, item.kind, onDone]);
+  }, [item.id, item.kind, item.delay, onDone, show]);
+
+  if (!show) return null;
 
   return (
     <g className={`fx-layer ${item.color}`}>

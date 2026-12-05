@@ -35,6 +35,12 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
         },
         { phase: 'moving', current: 'red' },
       );
+    } else if (devScene === 'phoenix4') {
+      // 三子已在北轴，蓝方两颗普通子：落一子即四子成凤，可演示吃两颗的选中反馈
+      g.setPosition(
+        { '0,1': 'red', '0,2': 'red', '0,3': 'red', '1,0': 'blue', '2,0': 'blue' },
+        { phase: 'placing', current: 'red', hand: { red: 8, blue: 9 } },
+      );
     } else if (devScene === 'eating') {
       g.setPosition(
         { '0,1': 'red', '0,2': 'red', '0,3': 'red', '4,-4': 'blue', '3,-3': 'blue' },
@@ -66,19 +72,31 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
 
   const pushFx = useCallback((res: ActionSink) => {
     const items: FxItem[] = [];
+    let k = 0;
     for (const e of res.effects) {
       if ((e.type === 'dragon' || e.type === 'phoenix') && e.lines?.length) {
+        const d = k * 360;
         for (const line of e.lines) {
-          items.push({ id: fxId++, kind: e.type, line, color: e.color || 'red' });
+          items.push({ id: fxId++, kind: e.type, line, color: e.color || 'red', delay: d });
         }
+        k++;
       }
     }
     if (items.length) setFx((prev) => [...prev, ...items]);
   }, []);
 
+  const fxCount = useRef(0);
+  const laterFx = useCallback((name: 'dragon' | 'phoenix') => {
+    const d = fxCount.current * 360;
+    fxCount.current += 1;
+    if (d) setTimeout(() => sound.play(name), d);
+    else sound.play(name);
+  }, []);
+
   const playEffects = useCallback(
     (res: ActionSink, mover: Color) => {
       const isMe = !vsAI || mover === myColor;
+      fxCount.current = 0;
       for (const e of res.effects) {
         switch (e.type) {
           case 'place':
@@ -91,10 +109,8 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
             sound.play('capture');
             break;
           case 'dragon':
-            sound.play('dragon');
-            break;
           case 'phoenix':
-            sound.play('phoenix');
+            laterFx(e.type);
             break;
           case 'win':
             sound.play(vsAI ? (e.color === myColor ? 'win' : 'lose') : 'win');

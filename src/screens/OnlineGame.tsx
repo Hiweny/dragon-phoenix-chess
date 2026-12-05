@@ -41,6 +41,15 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
   const [, force] = useState(0);
   const rerender = () => force((v) => v + 1);
 
+  /** 合并本地乐观聊天（tmp_ 前缀）与服务端房间状态 */
+  const mergeRoom = useCallback((prev: RoomInfo | null, next: RoomInfo): RoomInfo => {
+    if (!prev) return next;
+    const tmps = prev.chat.filter((c) => c.id.startsWith('tmp_'));
+    if (!tmps.length) return next;
+    const keep = tmps.filter((t) => !next.chat.some((c) => c.text === t.text && c.from === t.from));
+    return keep.length ? { ...next, chat: [...next.chat, ...keep] } : next;
+  }, []);
+
   const clientRef = useRef<RoomClient | null>(null);
   const gameRef = useRef<Game | null>(null);
   const selRef = useRef<string | null>(null);
@@ -54,15 +63,19 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
   /** 统一的特效 / 音效播放入口 */
   const playEffects = useCallback((effects: Effect[] | undefined, me: Color | null) => {
     const items: FxItem[] = [];
+    let k = 0;
+    const later = (ms: number, fn: () => void) => (ms ? setTimeout(fn, ms) : fn());
     for (const e of effects || []) {
       if ((e.type === 'dragon' || e.type === 'phoenix') && e.lines?.length) {
-        for (const line of e.lines) items.push({ id: fxId++, kind: e.type, line, color: e.color || 'red' });
+        const d = k * 360;
+        for (const line of e.lines) items.push({ id: fxId++, kind: e.type, line, color: e.color || 'red', delay: d });
+        later(d, () => sound.play(e.type as 'dragon' | 'phoenix'));
+        k++;
+        continue;
       }
       if (e.type === 'place') sound.play(me && e.color === me ? 'place' : 'placeOpp');
       if (e.type === 'move') sound.play('move');
       if (e.type === 'capture') sound.play('capture');
-      if (e.type === 'dragon') sound.play('dragon');
-      if (e.type === 'phoenix') sound.play('phoenix');
       if (e.type === 'win') sound.play(e.color === me ? 'win' : 'lose');
     }
     if (items.length) setFx((prev) => [...prev, ...items]);
@@ -124,7 +137,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
       }
       case 'state': {
         const seq = msg.seq ?? 0;
-        setRoom(msg.room);
+        setRoom((r) => mergeRoom(r, msg.room));
         roomRef.current = msg.room;
         // 乱序旧包直接丢弃
         if (seq < lastSeqRef.current) break;
@@ -148,7 +161,18 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
         break;
       }
       case 'chat':
-        setRoom((r) => (r ? { ...r, chat: [...r.chat, msg.msg] } : r));
+        setRoom((r) => {
+          if (!r) return r;
+          if (r.you && msg.msg.from === r.you) {
+            const idx = r.chat.findIndex((c) => c.id.startsWith('tmp_') && c.text === msg.msg.text);
+            if (idx >= 0) {
+              const chat = r.chat.slice();
+              chat[idx] = msg.msg;
+              return { ...r, chat };
+            }
+          }
+          return { ...r, chat: [...r.chat, msg.msg] };
+        });
         if (msg.msg.from !== 'system' && msg.msg.from !== roomRef.current?.you) {
           sound.play('select');
           if (!chatOpenRef.current) setUnread((u) => u + 1);
@@ -156,7 +180,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
         break;
       case 'presence':
       case 'room':
-        setRoom(msg.room);
+        setRoom((r) => mergeRoom(r, msg.room));
         roomRef.current = msg.room;
         break;
       case 'reject':
@@ -335,12 +359,20 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
     [toast, applyLocal],
   );
 
-  const sendChat = useCallback(
-    (text: string) => {
-      clientRef.current?.send({ t: 'chat', text });
-    },
-    [],
-  );
+  const sendChat = useCallback((text: string) => {
+    const r = roomRef.current;
+    if (r?.you) {
+      const tmp = {
+        id: 'tmp_' + Date.now() + Math.random().toString(36).slice(2, 5),
+        from: r.you,
+        name: r.players[r.you]?.name || '我',
+        text,
+        ts: Date.now(),
+      };
+      setRoom((prev) => (prev ? { ...prev, chat: [...prev.chat, tmp] } : prev));
+    }
+    clientRef.current?.send({ t: 'chat', text });
+  }, []);
 
   const resign = useCallback(() => {
     clientRef.current?.send({ t: 'resign' });
@@ -500,7 +532,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
         >
           <X size={20} />
         </button>
-        <button className="tb-title" onClick={copyRoomCode} title="点击复制房间码">
+        <button className="tb-title" data-code={room.code} onClick={copyRoomCode} title="点击复制房间码">
           房间 <b>{room.code}</b>
         </button>
         <div className="tb-tools">
