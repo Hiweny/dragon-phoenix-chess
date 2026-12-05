@@ -89,23 +89,9 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
             key={m.key}
             className={`mode-card ${mode === m.key ? 'on' : ''}`}
             onClick={() => pick(m.key)}
-            style={
-              mode === m.key
-                ? { borderColor: 'var(--gold)', boxShadow: '0 0 0 1px var(--glow), 0 16px 40px rgba(0,0,0,.28)' }
-                : undefined
-            }
           >
-            <div className="mc-name">
-              {m.name}
-              {mode === m.key && (
-                <span style={{ fontSize: 10, marginLeft: 8, color: 'var(--gold)', letterSpacing: '.1em' }}>已选</span>
-              )}
-            </div>
-            <div className="mc-desc">{m.desc}</div>
-            <div className="mc-tag">{m.tag}</div>
-            <div className="mc-icon" aria-hidden>
-              {m.glyph}
-            </div>
+            <span className="mc-name">{m.name}</span>
+            {mode === m.key && <span className="mc-dot" aria-hidden />}
           </button>
         ))}
       </div>

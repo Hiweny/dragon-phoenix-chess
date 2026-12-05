@@ -55,7 +55,8 @@ async function run() {
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'desktop');
     await shot(page, '01-home-desktop');
-    log('首页标题:', await page.locator('.hero-title').innerText());
+    log('首页标题:', (await page.locator('.hero-title').innerText()).replace(/\n/g, ''));
+    log('默认主题:', await page.evaluate(() => document.documentElement.dataset.theme));
 
     await page.locator('.btn-primary').first().click();
     await page.waitForTimeout(900);
@@ -144,6 +145,12 @@ async function run() {
     await page.waitForTimeout(600);
     log('走子后状态:', (await page.locator('.status-bar').innerText()).trim(), '棋子:', await page.locator('.piece').count());
     await shot(page, '25-after-move');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'mist'; });
+    await page.waitForTimeout(450);
+    await shot(page, '25b-board-mist');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'night'; });
+    await page.waitForTimeout(450);
+    await shot(page, '25c-board-night');
     await ctx.close();
   }
 

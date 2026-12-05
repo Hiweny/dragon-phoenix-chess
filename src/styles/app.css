@@ -14,9 +14,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 26px;
-  padding: 24px 0 12px;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 10px 0 10px;
   position: relative;
 }
 
@@ -28,16 +28,16 @@
 /* 首页左右龙凤立绘 */
 .home-art {
   position: absolute;
-  bottom: calc(9vh + 6px);
-  height: min(64vh, 580px);
+  top: 2vh;
+  height: min(74vh, 640px);
   z-index: 0;
   pointer-events: none;
   opacity: .92;
   transition: opacity .6s var(--ease), filter .6s var(--ease);
 }
 .home-art img { height: 100%; width: auto; display: block; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .45)); }
-.art-left { left: -1vw; animation: artInLeft 1.5s var(--ease-out) both; }
-.art-right { right: -1vw; animation: artInRight 1.5s var(--ease-out) .18s both; }
+.art-left { right: calc(50% + 52px); left: auto; animation: artInLeft 1.5s var(--ease-out) both; }
+.art-right { left: calc(50% + 52px); right: auto; animation: artInRight 1.5s var(--ease-out) .18s both; }
 @keyframes artInLeft {
   from { opacity: 0; transform: translate3d(-46px, 22px, 0) scale(.96); }
   to { opacity: .92; transform: none; }
@@ -57,20 +57,19 @@
 
 @media (max-width: 820px) {
   .home-art {
-    height: 56vh;
-    bottom: calc(7vh + 4px);
-    top: auto;
-    opacity: .42;
+    height: 68vh;
+    top: 0;
+    opacity: .45;
   }
-  .art-left { left: -19vw; }
-  .art-right { right: -19vw; }
+  .art-left { right: calc(50% + 34px); left: auto; }
+  .art-right { left: calc(50% + 34px); right: auto; }
   :root[data-theme="paper"] .home-art,
-  :root[data-theme="mist"] .home-art { opacity: .5; }
+  :root[data-theme="mist"] .home-art { opacity: .52; }
 }
 @media (max-width: 460px) {
-  .home-art { height: 50vh; bottom: calc(8vh + 4px); top: auto; opacity: .36; }
-  .art-left { left: -25vw; }
-  .art-right { right: -25vw; }
+  .home-art { height: 62vh; top: 0; opacity: .4; }
+  .art-left { right: calc(50% + 30px); left: auto; }
+  .art-right { left: calc(50% + 30px); right: auto; }
 }
 
 .home-halo {
@@ -123,7 +122,7 @@
 }
 .hero-title {
   font-family: var(--font-serif);
-  font-size: clamp(46px, 14vw, 88px);
+  font-size: clamp(38px, 11vw, 66px);
   line-height: 1.05;
   letter-spacing: .16em;
   margin: 0;
@@ -170,18 +169,22 @@
   gap: 12px;
   width: min(100%, 480px);
   position: relative;
+  margin-top: auto;
 }
 .mode-card {
   position: relative;
   display: flex;
-  flex-direction: column;
-  padding: 18px 16px 16px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 66px;
+  padding: 0 14px;
   border-radius: var(--r-lg);
   border: 1px solid var(--panel-line);
   background: var(--panel);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  text-align: left;
+  text-align: center;
   overflow: hidden;
   transition: transform var(--dur) var(--ease), border-color var(--dur), box-shadow var(--dur);
   animation: fadeIn .7s var(--ease-out) both;
@@ -201,10 +204,23 @@
 .mode-card:hover { border-color: var(--gold); box-shadow: 0 14px 40px rgba(0, 0, 0, .3), 0 0 0 1px var(--glow); }
 .mode-card .mc-name {
   font-family: var(--font-serif);
-  font-size: 24px;
-  letter-spacing: .12em;
+  font-size: 19px;
+  letter-spacing: .26em;
+  text-indent: .26em;
   color: var(--gold-soft);
-  margin-bottom: 6px;
+  margin: 0;
+}
+.mode-card.on .mc-name { color: var(--gold); }
+.mc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 9px var(--gold);
+}
+.mode-card.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--glow), 0 14px 34px rgba(0, 0, 0, .3);
 }
 .mode-card .mc-desc { font-size: 12px; color: var(--ink-2); line-height: 1.75; opacity: .95; }
 .mode-card .mc-icon {
@@ -237,7 +253,16 @@
   animation: fadeIn .7s var(--ease-out) .65s both;
 }
 .home-actions .ha-main { grid-column: 1 / -1; }
-.home-actions .btn { width: 100%; }
+.home-actions .btn {
+  width: 100%;
+  min-height: 50px;
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.home-actions .btn-primary {
+  background: linear-gradient(160deg, var(--gold-soft), var(--gold));
+}
 
 .home-foot {
   margin-top: 4px;
