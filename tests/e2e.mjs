@@ -154,6 +154,18 @@ async function run() {
     await ctx.close();
   }
 
+  // ---- 首页多尺寸 ----
+  for (const [w2, h2, tag] of [[320, 568, 'xs'], [768, 1024, 'tablet']]) {
+    const ctx2 = await browser.newContext({ viewport: { width: w2, height: h2 }, deviceScaleFactor: 1.5, locale: 'zh-CN' });
+    const pg = await ctx2.newPage();
+    pg.on('pageerror', (e) => errors.push(`[home-${tag}] pageerror: ` + e.message));
+    await pg.goto(base, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await pg.waitForTimeout(1300);
+    await shot(pg, `01b-home-${tag}`);
+    log(`${tag} 横向溢出px:`, await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
+    await ctx2.close();
+  }
+
   // ---- 龙棋模式 ----
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 390, height: 844 } }, 'dragon');
