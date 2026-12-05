@@ -70,19 +70,18 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
         <div className="ring" />
       </div>
 
-      <div className="home-top">
+      <div className="hero">
         <div className="hero-seal" aria-hidden>
           <img src={heroLogo} alt="" width={256} height={256} decoding="async" />
         </div>
-      </div>
-
-      <div className="home-panel">
         <h1 className="hero-title">
           <span>龙</span>
           <span>凤</span>
           <span>棋</span>
         </h1>
         <div className="hero-sub">长 龙 引 凤 · 弈 于 九 霄</div>
+        <div className="hero-line" />
+      </div>
 
       <div className="modes">
         {MODES.map((m) => (
@@ -115,10 +114,9 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
         </button>
       </div>
 
-        <div className="home-foot">
-          龙凤棋 · <b>Dragon and Phoenix</b> · 云上对弈
-          {settings.playerName ? ` · 棋客 ${settings.playerName}` : ''}
-        </div>
+      <div className="home-foot">
+        龙凤棋 · <b>Dragon and Phoenix</b> · 云上对弈
+        {settings.playerName ? ` · 棋客 ${settings.playerName}` : ''}
       </div>
     </div>
   );
