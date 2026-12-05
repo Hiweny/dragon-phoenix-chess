@@ -31,9 +31,11 @@ interface BoardProps {
   onEffectDone: (id: number) => void;
   disabled?: boolean;
   myColor?: Color | null;
+  /** 联机端的本地"已选第一颗"（未提交给服务端） */
+  eatPickOverride?: string | null;
 }
 
-export function Board({ game, onNode, redStyle, blueStyle, effects, onEffectDone, disabled, myColor }: BoardProps) {
+export function Board({ game, onNode, redStyle, blueStyle, effects, onEffectDone, disabled, myColor, eatPickOverride }: BoardProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const geom = getGeometry(game.mode);
 
@@ -235,7 +237,7 @@ export function Board({ game, onNode, redStyle, blueStyle, effects, onEffectDone
         const c = geom.cellById[id];
         const eatable = eatTargets.includes(id);
         const isSel = selected === id;
-        const isPick = game.eatPick === id;
+        const isPick = (eatPickOverride ?? game.eatPick) === id;
         return (
           <g key={`p-${id}`} className={eatable ? 'eatable' : undefined}>
             <Piece

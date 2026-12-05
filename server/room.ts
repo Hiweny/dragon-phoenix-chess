@@ -423,7 +423,21 @@ export class Room {
       if (mv.type === 'place') res = g.placeAt(String(mv.node));
       else if (mv.type === 'move') res = g.moveFrom(String(mv.from), String(mv.to));
       else if (mv.type === 'select') res = g.click(String(mv.node));
-      else if (mv.type === 'eat') res = g.eatAt(String(mv.node));
+      else if (mv.type === 'eat') {
+        // 成凤吃两颗普通子时一次提交，省掉一次往返
+        const n1 = String(mv.node);
+        const n2 = mv.node2 ? String(mv.node2) : null;
+        let r = g.eatAt(n1);
+        let fx = [...(r.effects || [])];
+        if (r.ok && n2) {
+          const r2 = g.eatAt(n2);
+          if (r2.ok) {
+            fx = fx.concat(r2.effects || []);
+            r = r2;
+          }
+        }
+        res = { ...r, effects: fx };
+      }
       else if (mv.type === 'skipEat') res = g.skipEat();
       else {
         this.send(ws, { t: 'error', message: '未知操作' });

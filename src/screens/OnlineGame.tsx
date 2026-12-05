@@ -48,6 +48,8 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
   const pidRef = useRef(getPlayerId());
   const lastSeqRef = useRef(0);
   const pendingRef = useRef(0);
+  /** 成凤吃两颗：本地先选中第一颗（不提交） */
+  const pickRef = useRef<string | null>(null);
 
   /** 统一的特效 / 音效播放入口 */
   const playEffects = useCallback((effects: Effect[] | undefined, me: Color | null) => {
@@ -68,7 +70,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
 
   /** 本地先落子（乐观渲染），服务端确认后再对齐 */
   const applyLocal = useCallback(
-    (mv: { type: 'place' | 'move' | 'eat'; node?: string; from?: string; to?: string }): boolean => {
+    (mv: { type: 'place' | 'move' | 'eat'; node?: string; node2?: string; from?: string; to?: string }): boolean => {
       const gg = gameRef.current;
       const r = roomRef.current;
       if (!gg || !r) return false;
@@ -76,7 +78,11 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
       let res;
       if (mv.type === 'place') res = g2.placeAt(mv.node!);
       else if (mv.type === 'move') res = g2.moveFrom(mv.from!, mv.to!);
-      else res = g2.eatAt(mv.node!);
+      else if (mv.node2) {
+        const r1 = g2.eatAt(mv.node!);
+        const r2 = r1.ok ? g2.eatAt(mv.node2) : r1;
+        res = r2.ok ? { ...r2, effects: [...(r1.effects || []), ...(r2.effects || [])] } : r1;
+      } else res = g2.eatAt(mv.node!);
       if (!res.ok) {
         sound.play('error');
         toast(res.message || '无效走法');
@@ -126,12 +132,14 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
         if (pendingRef.current > 0 && seq < lastSeqRef.current + pendingRef.current) break;
         pendingRef.current = 0;
         lastSeqRef.current = seq;
+        if (msg.game.phase !== 'eating') pickRef.current = null;
         const g = gameRef.current || new Game(msg.room.mode);
         g.load(msg.game);
         g.selected = selRef.current;
         gameRef.current = g;
         setGame(g);
-        playEffects(msg.effects, msg.you ?? null);
+        // 自己刚提交的动作本地已即时播放过，避免二次音效/特效
+        if (msg.by !== msg.you) playEffects(msg.effects, msg.you ?? null);
         if (msg.room.status === 'over' && msg.room.overInfo) {
           setResult({ winner: msg.room.overInfo.winner, draw: !!msg.room.overInfo.draw, reason: msg.room.overInfo.reason });
         } else {
@@ -287,8 +295,38 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
           toast('这颗棋子不能吃');
           return;
         }
-        if (!applyLocal({ type: 'eat', node: id })) return;
-        clientRef.current?.send({ t: 'move', move: { type: 'eat', node: id } });
+        const pick = pickRef.current;
+        if (pick === id) {
+          pickRef.current = null;
+          sound.play('click');
+          rerender();
+          return;
+        }
+        // 先用本地副本试吃：返回 select 说明只是"选中第一颗"，无需惊动服务端
+        if (!pick) {
+          const probe = gg.clone();
+          const pr = probe.eatAt(id);
+          if (pr.ok && pr.kind === 'select') {
+            pickRef.current = id;
+            sound.play('select');
+            rerender();
+            return;
+          }
+          pickRef.current = null;
+          if (!applyLocal({ type: 'eat', node: id })) return;
+          clientRef.current?.send({ t: 'move', move: { type: 'eat', node: id } });
+          return;
+        }
+        // 已选第一颗：第二颗（或改吃龙子）
+        const role = gg.getPieces().find((p) => p.node === id)?.role;
+        pickRef.current = null;
+        if (role === 'dragon') {
+          if (!applyLocal({ type: 'eat', node: id })) return;
+          clientRef.current?.send({ t: 'move', move: { type: 'eat', node: id } });
+          return;
+        }
+        if (!applyLocal({ type: 'eat', node: pick, node2: id })) return;
+        clientRef.current?.send({ t: 'move', move: { type: 'eat', node: pick, node2: id } });
         return;
       }
       if (!applyLocal({ type: 'place', node: id })) return;
@@ -519,6 +557,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
               onNode={handleNode}
               redStyle={settings.redPiece}
               blueStyle={settings.bluePiece}
+              eatPickOverride={pickRef.current}
               effects={fx}
               onEffectDone={(id) => setFx((prev) => prev.filter((x) => x.id !== id))}
               disabled={!myTurn || waiting}
@@ -554,7 +593,13 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
               {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
             </button>
             {room.status === 'playing' && g.phase === 'eating' && you === g.current && (
-              <button className="btn btn-sm" onClick={() => clientRef.current?.send({ t: 'move', move: { type: 'skipEat' } })}>
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  pickRef.current = null;
+                  clientRef.current?.send({ t: 'move', move: { type: 'skipEat' } });
+                }}
+              >
                 放弃吃子
               </button>
             )}
