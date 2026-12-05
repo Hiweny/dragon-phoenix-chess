@@ -349,7 +349,7 @@ async function run() {
       try {
         await pageA.getByText('认输').first().click();
         await pageA.waitForTimeout(300);
-        await pageA.getByText('确认认输').click();
+        await pageA.getByRole('button', { name: '确认认输' }).click();
         await pageA.waitForTimeout(1500);
         const aTxt = await pageA.locator('.r-title').first().innerText().catch(() => '');
         const bTxt = await pageB.locator('.r-title').first().innerText().catch(() => '');

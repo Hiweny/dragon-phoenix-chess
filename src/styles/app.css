@@ -28,8 +28,8 @@
 /* 首页左右龙凤立绘 */
 .home-art {
   position: absolute;
-  bottom: calc(6vh + 10px);
-  height: min(70vh, 620px);
+  bottom: calc(12vh + 8px);
+  height: min(68vh, 600px);
   z-index: 0;
   pointer-events: none;
   opacity: .92;
@@ -55,13 +55,13 @@
 :root[data-theme="mist"] .home-art img { filter: none; }
 
 @media (max-width: 820px) {
-  .home-art { height: min(46vh, 350px); opacity: .42; bottom: calc(8vh + 8px); }
+  .home-art { height: min(44vh, 330px); opacity: .42; bottom: calc(13vh + 8px); }
   .art-left { left: -18vw; }
   .art-right { right: -18vw; }
   :root[data-theme="paper"] .home-art { opacity: .18; }
 }
 @media (max-width: 460px) {
-  .home-art { height: 32vh; opacity: .28; bottom: calc(10vh + 6px); }
+  .home-art { height: 30vh; opacity: .26; bottom: calc(15vh + 6px); }
   .art-left { left: -26vw; }
   .art-right { right: -26vw; }
 }
@@ -435,7 +435,12 @@
   border: 1px solid var(--panel-line);
   box-shadow: var(--shadow);
   animation: modalIn .34s var(--ease-out) both;
+  overflow-x: hidden;
 }
+.modal input,
+.modal textarea,
+.modal select { max-width: 100%; }
+.modal-body { overflow-wrap: anywhere; }
 @keyframes modalIn { from { opacity: 0; transform: translateY(18px) scale(.98) } to { opacity: 1; transform: none } }
 .modal h3 {
   margin: 0 0 14px;
@@ -498,7 +503,7 @@
 }
 .seg button.on { background: var(--gold); color: #1b1710; font-weight: 600; }
 
-.theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .theme-swatch {
   border-radius: 14px;
   border: 1px solid var(--panel-line);
@@ -715,15 +720,17 @@
 .side-label.blue { color: var(--blue); opacity: .9; }
 .style-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 7px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
 }
+.style-opt svg { width: 100%; max-width: 54px; height: auto; }
 .style-opt {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 7px 2px 7px;
+  padding: 7px 1px 7px;
+  min-width: 0;
   border-radius: 14px;
   border: 1px solid var(--panel-line);
   background: rgba(255, 255, 255, .03);

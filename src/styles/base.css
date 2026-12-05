@@ -120,7 +120,7 @@
 html, body, #root { height: 100%; }
 
 /* 禁止整页左右滑动（移动端） */
-html, body { overflow-x: clip; overscroll-behavior-x: none; }
+html, body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
 #root { overflow-x: clip; }
 
 body {
