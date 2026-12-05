@@ -343,8 +343,8 @@ export class Room {
 
     if (msg.t === 'style') {
       const okStyles: Record<Color, string[]> = {
-        red: ['star', 'sun', 'apple', 'gothic', 'bone'],
-        blue: ['star', 'moon', 'orbit', 'rose', 'burst'],
+        red: ['sun', 'apple', 'gothic', 'bone'],
+        blue: ['moon', 'orbit', 'rose', 'burst'],
       };
       const key = String(msg.style || '');
       if (!okStyles[color].includes(key)) return;

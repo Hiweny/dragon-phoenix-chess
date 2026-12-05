@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="jade">
+<html lang="zh-CN" data-theme="night">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -11,10 +11,14 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d1514'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23c9a961' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='9' fill='none' stroke='%23c9a961' stroke-width='1.4' opacity='.7'/%3E%3Cpath d='M32 13 L32 51 M13 32 L51 32' stroke='%23c9a961' stroke-width='1.2' opacity='.55'/%3E%3C/svg%3E"
     />
     <script>
+      // 主题：用户手动选过就用他的；否则跟随系统深浅色
       try {
-        var s = JSON.parse(localStorage.getItem('dpc-settings-v1') || '{}');
-        if (s.theme) document.documentElement.dataset.theme = s.theme;
-
+        var st = JSON.parse(localStorage.getItem('dpc-settings-v1') || '{}');
+        var th = st.theme;
+        if (!th) {
+          th = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'mist' : 'night';
+        }
+        document.documentElement.dataset.theme = th;
       } catch (e) {}
     </script>
     <style>

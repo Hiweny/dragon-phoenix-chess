@@ -17,19 +17,17 @@ export interface StyleMeta {
   img?: string;
 }
 
-/** 红方可选：星芒（四角星）/ 赤日 / 红果 / 葬雪 / 蛇骨 */
+/** 红方可选：祥云日 / 红果 / 葬雪 / 蛇骨 */
 export const RED_STYLES: StyleMeta[] = [
-  { key: 'star', name: '星芒', desc: '四角星' },
   { key: 'sun', name: '祥云日', desc: '祥云旭日', img: redSun },
   { key: 'apple', name: '红果', desc: '平安夜', img: redApple },
   { key: 'gothic', name: '葬雪', desc: '哥特葬仪', img: redGothic },
   { key: 'bone', name: '蛇骨', desc: '骨蛇盘绕', img: redBone },
 ];
 
-/** 蓝方可选：星芒（八角星）/ 弯月 / 星轨 / 蔷薇 / 星火 */
+/** 蓝方可选：弯月 / 星轨 / 蔷薇 / 星火 */
 export const BLUE_STYLES: StyleMeta[] = [
-  { key: 'star', name: '星芒', desc: '八角星' },
-  { key: 'moon', name: '弯月', desc: '新月' },
+  { key: 'moon', name: '弯月', desc: '半月' },
   { key: 'orbit', name: '星轨', desc: '星系', img: blueOrbit },
   { key: 'rose', name: '蔷薇', desc: '白玫瑰', img: blueRose },
   { key: 'burst', name: '星火', desc: '烟花', img: blueBurst },
@@ -84,15 +82,6 @@ export function PieceDefs() {
   );
 }
 
-/** 四角星 */
-const STAR4 = 'M0 -42 C5 -12 12 -5 42 0 C12 5 5 12 0 42 C-5 12 -12 5 -42 0 C-12 -5 -5 -12 0 -42 Z';
-/** 八芒星 */
-const STAR8 =
-  Array.from({ length: 16 }, (_, i) => {
-    const r = i % 2 === 0 ? 40 : 16;
-    const a = (Math.PI * 2 * i) / 16 - Math.PI / 2;
-    return `${i === 0 ? 'M' : 'L'}${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
-  }).join(' ') + ' Z';
 
 /** 小四角星（月亮旁的星子） */
 function sparkle(cx: number, cy: number, r: number) {
@@ -104,7 +93,7 @@ function sparkle(cx: number, cy: number, r: number) {
 /** 弯月：外圆 r37 挖掉内圆（圆心右移 5.5、r31，严格内含），evenodd 得月牙 */
 const MOON_PATH =
   'M0 -37 A37 37 0 1 0 0 37 A37 37 0 1 0 0 -37 Z ' +
-  'M5.5 -31 A31 31 0 1 1 5.5 31 A31 31 0 1 1 5.5 -31 Z';
+  'M11.6 -25 A25 25 0 1 1 11.6 25 A25 25 0 1 1 11.6 -25 Z';
 
 interface PieceProps {
   x: number;
@@ -125,7 +114,8 @@ interface PieceProps {
 export function Piece({ x, y, color, role, style, fresh, ghost }: PieceProps) {
   const isRed = color === 'red';
   const list = stylesFor(color);
-  const key = list.some((s) => s.key === style) ? style : 'star';
+  const fallback = isRed ? 'apple' : 'orbit';
+  const key = list.some((s) => s.key === style) ? style : fallback;
   const img = IMG[key];
   const cls = `piece piece-${color} style-${key} ${role !== 'normal' ? `is-${role}` : ''} ${
     fresh ? 'is-fresh' : ''
@@ -192,9 +182,9 @@ export function Piece({ x, y, color, role, style, fresh, ghost }: PieceProps) {
           </>
         ) : (
           <>
-            <path d={isRed ? STAR4 : STAR8} fill={isRed ? 'url(#gradRed)' : 'url(#gradBlue)'} className="pc-body" />
-            <path d={isRed ? STAR4 : STAR8} fill="none" className="pc-rim" />
-            <path d={isRed ? STAR4 : STAR8} fill="none" className="pc-star-inner" />
+            <circle r="36" fill={isRed ? 'url(#gradRed)' : 'url(#gradBlue)'} className="pc-body" />
+            <circle r="36" fill="none" className="pc-rim" />
+            <circle r="26" fill="none" className="pc-star-inner" />
             {roleMark}
           </>
         )}

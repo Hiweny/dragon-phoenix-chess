@@ -1,9 +1,9 @@
 export type ThemeName = 'jade' | 'paper' | 'night' | 'mist';
 
 /** 红方可选的棋子样式 */
-export type RedStyle = 'star' | 'sun' | 'apple' | 'gothic' | 'bone';
+export type RedStyle = 'sun' | 'apple' | 'gothic' | 'bone';
 /** 蓝方可选的棋子样式 */
-export type BlueStyle = 'star' | 'moon' | 'orbit' | 'rose' | 'burst';
+export type BlueStyle = 'moon' | 'orbit' | 'rose' | 'burst';
 export type PieceStyleName = RedStyle | BlueStyle;
 
 export interface ApiProfile {
@@ -37,8 +37,8 @@ export const DEFAULT_PERSONA = `你是「星子」，一位从容优雅的棋手
 
 export const defaultSettings: Settings = {
   theme: 'jade',
-  redPiece: 'star',
-  bluePiece: 'star',
+  redPiece: 'apple',
+  bluePiece: 'orbit',
   sound: true,
   volume: 0.7,
   playerName: '',
@@ -49,20 +49,26 @@ export const defaultSettings: Settings = {
   animLevel: 'full',
 };
 
-const RED_KEYS: RedStyle[] = ['star', 'sun', 'apple', 'gothic', 'bone'];
-const BLUE_KEYS: BlueStyle[] = ['star', 'moon', 'orbit', 'rose', 'burst'];
+const RED_KEYS: RedStyle[] = ['sun', 'apple', 'gothic', 'bone'];
+const BLUE_KEYS: BlueStyle[] = ['moon', 'orbit', 'rose', 'burst'];
 
-/** 旧版本只有 pieces: gem|stone|star|scale，迁移到新体系 */
+/** 跟随系统深浅色给出默认主题（用户自己改过就不再干预） */
+export function systemTheme(): ThemeName {
+  try {
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'mist' : 'night';
+  } catch {
+    return 'night';
+  }
+}
+
+/** 旧版本只有 pieces: gem|stone|star|scale，迁移到新体系；已下线的 star 一律换成默认 */
 function migrate(parsed: Record<string, unknown>): Partial<Settings> {
   const out: Partial<Settings> = {};
   if (RED_KEYS.includes(parsed.redPiece as RedStyle)) out.redPiece = parsed.redPiece as RedStyle;
   if (BLUE_KEYS.includes(parsed.bluePiece as BlueStyle)) out.bluePiece = parsed.bluePiece as BlueStyle;
   if (!out.redPiece || !out.bluePiece) {
     const old = parsed.pieces as string | undefined;
-    if (old === 'star') {
-      out.redPiece = out.redPiece || 'star';
-      out.bluePiece = out.bluePiece || 'star';
-    } else if (old === 'scale') {
+    if (old === 'scale') {
       out.redPiece = out.redPiece || 'bone';
       out.bluePiece = out.bluePiece || 'rose';
     } else if (old === 'gem') {
@@ -79,16 +85,19 @@ function migrate(parsed: Record<string, unknown>): Partial<Settings> {
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { ...defaultSettings };
+    if (!raw) return { ...defaultSettings, theme: systemTheme() };
     const parsed = JSON.parse(raw);
+    // 用户从未选过主题时，跟随系统深浅色
+    const theme = (parsed.theme as ThemeName) || systemTheme();
     return {
       ...defaultSettings,
       ...parsed,
+      theme,
       ...migrate(parsed),
       profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
     };
   } catch {
-    return { ...defaultSettings };
+    return { ...defaultSettings, theme: systemTheme() };
   }
 }
 
