@@ -76,6 +76,20 @@ export default function App() {
       ?.setAttribute('content', themeColor[settings.theme] || '#0b1112');
   }, [settings.theme]);
 
+  // 未手动固定主题时，跟随系统深浅色实时切换
+  useEffect(() => {
+    if (settings.themePinned) return;
+    try {
+      const mq = window.matchMedia('(prefers-color-scheme: light)');
+      const fn = () => update({ theme: mq.matches ? 'mist' : 'night' });
+      fn();
+      mq.addEventListener('change', fn);
+      return () => mq.removeEventListener('change', fn);
+    } catch {
+      return;
+    }
+  }, [settings.themePinned, update]);
+
   useEffect(() => {
     sound.enabled = settings.sound;
     sound.setVolume(settings.volume);
