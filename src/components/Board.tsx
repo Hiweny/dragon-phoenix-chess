@@ -149,8 +149,8 @@ export function Board({ game, onNode, redStyle, blueStyle, effects, onEffectDone
       <rect x="18" y="18" width="964" height="964" rx="26" className="board-veil" />
 
       {/* 边框龙纹 / 凤纹（附着在外框两侧，不进入棋路） */}
-      <image href={frameDragon} x="19" y="180" width="77" height="640" preserveAspectRatio="none" className="board-frame-art fa-left" />
-      <image href={framePhoenix} x="904" y="180" width="77" height="640" preserveAspectRatio="none" className="board-frame-art fa-right" />
+      <image href={frameDragon} x="-2" y="160" width="110" height="660" preserveAspectRatio="none" className="board-frame-art fa-left" />
+      <image href={framePhoenix} x="892" y="160" width="110" height="660" preserveAspectRatio="none" className="board-frame-art fa-right" />
 
       {/* 外框 */}
       <rect x="40" y="40" width="920" height="920" rx="14" className="board-frame" />

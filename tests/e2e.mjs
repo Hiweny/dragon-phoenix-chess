@@ -132,6 +132,7 @@ async function run() {
     await page.waitForTimeout(1500);
     const bodyLen = (await page.locator('body').innerText()).length;
     log('走子页 body 文本长度:', bodyLen, '棋子:', await page.locator('.piece').count(), '节点:', await page.locator('.node').count());
+    log('横向溢出px:', await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
     await shot(page, '23-moving');
     const box = await page.locator('.board-svg').boundingBox().catch(() => null);
     log('棋盘尺寸:', box ? `${Math.round(box.width)}x${Math.round(box.height)}` : 'null');
