@@ -115,6 +115,12 @@
   animation: fadeIn 1s var(--ease-out) .7s both;
 }
 
+/* 浅色主题下标题压在立绘上时，加白色描边保证可读 */
+:root[data-theme="paper"] .hero-title span,
+:root[data-theme="mist"] .hero-title span {
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, .95)) drop-shadow(0 2px 8px rgba(255, 255, 255, .7));
+}
+
 /* 模式选择：只有名字 */
 .modes {
   display: grid;
