@@ -151,6 +151,12 @@ async function run() {
     await page.evaluate(() => { document.documentElement.dataset.theme = 'night'; });
     await page.waitForTimeout(450);
     await shot(page, '25c-board-night');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'mist'; });
+    await page.waitForTimeout(450);
+    await shot(page, '25b-board-mist');
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'night'; });
+    await page.waitForTimeout(450);
+    await shot(page, '25c-board-night');
     await ctx.close();
   }
 

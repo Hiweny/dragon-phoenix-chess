@@ -632,7 +632,13 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
           ) : (
             <div className="status-bar">
               {connState !== 'open' ? <WifiOff size={14} /> : <span className="dot" />}
-              <span>{connState !== 'open' ? '连接中断，正在重连…' : g.getStatusText()}</span>
+              <span>
+                {connState !== 'open'
+                  ? '连接中断，正在重连…'
+                  : room.players[oppColor] && !room.players[oppColor]!.online
+                    ? '对手已离线，等待重连…'
+                    : g.getStatusText()}
+              </span>
             </div>
           )}
 

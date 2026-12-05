@@ -13,21 +13,9 @@ interface HomeProps {
   onSettings: () => void;
 }
 
-const MODES: { key: Mode; name: string; desc: string; tag: string; glyph: string }[] = [
-  {
-    key: 'dragon',
-    name: '龙棋',
-    desc: '三环二十四点，九子相连即成龙。三子成线，取敌一子，简洁而凌厉。',
-    tag: '入门 · 快棋',
-    glyph: '龍',
-  },
-  {
-    key: 'phoenix',
-    name: '凤棋',
-    desc: '四环三十二点，另有四条对角射线。成龙之外更可成凤，四子连珠，威能加倍。',
-    tag: '进阶 · 变化繁复',
-    glyph: '鳳',
-  },
+const MODES: { key: Mode; name: string }[] = [
+  { key: 'dragon', name: '龙棋' },
+  { key: 'phoenix', name: '凤棋' },
 ];
 
 const LAST_MODE_KEY = 'dpc-last-mode';
