@@ -30,7 +30,9 @@
 .board-veil { fill: rgba(6, 12, 11, .26); pointer-events: none; }
 :root[data-theme="paper"] .board-veil { fill: rgba(255, 252, 244, .34); }
 :root[data-theme="mist"] .board-veil { fill: rgba(255, 255, 255, .38); }
-.board-frame-art { opacity: .5; pointer-events: none; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .5)); }
+.board-frame-art { opacity: .62; pointer-events: none; }
+.fa-left { filter: drop-shadow(0 0 5px rgba(110, 175, 225, .45)); }
+.fa-right { filter: drop-shadow(0 0 5px rgba(230, 110, 90, .45)); }
 :root[data-theme="paper"] .board-frame-art,
 :root[data-theme="mist"] .board-frame-art { opacity: .32; filter: none; }
 .board-plate-shade {

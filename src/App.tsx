@@ -65,9 +65,15 @@ export default function App() {
   useEffect(() => {
     const el = document.documentElement;
     el.dataset.theme = settings.theme;
+    const themeColor: Record<string, string> = {
+      jade: '#0b1112',
+      paper: '#f5efe3',
+      night: '#080d18',
+      mist: '#eef3f1',
+    };
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', settings.theme === 'paper' ? '#f5efe3' : settings.theme === 'night' ? '#080d18' : '#0b1112');
+      ?.setAttribute('content', themeColor[settings.theme] || '#0b1112');
   }, [settings.theme]);
 
   useEffect(() => {

@@ -723,6 +723,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
                 ))}
               </div>
             </div>
+            {you && (
             <div className="field">
               <label>
                 {you === 'red' ? '红方' : '蓝方'}棋子 <span className="lbl-hint">双方同步显示</span>
@@ -737,6 +738,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
                 }}
               />
             </div>
+            )}
             <div className="modal-actions">
               <button className="btn btn-primary" onClick={() => setLook(false)}>
                 完成

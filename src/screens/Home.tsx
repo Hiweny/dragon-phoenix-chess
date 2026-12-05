@@ -58,10 +58,10 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
   return (
     <div className="home fade-in">
       <div className="home-art art-left" aria-hidden>
-        <img src={dragonArt} alt="" />
+        <img src={dragonArt} alt="" width={375} height={500} decoding="async" />
       </div>
       <div className="home-art art-right" aria-hidden>
-        <img src={phoenixArt} alt="" />
+        <img src={phoenixArt} alt="" width={375} height={500} decoding="async" />
       </div>
       <div className="home-halo" aria-hidden>
         <div className="glow" />
@@ -72,7 +72,7 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
 
       <div className="hero">
         <div className="hero-seal" aria-hidden>
-          <img src={heroLogo} alt="" />
+          <img src={heroLogo} alt="" width={200} height={200} decoding="async" />
         </div>
         <h1 className="hero-title">
           <span>龙</span>
