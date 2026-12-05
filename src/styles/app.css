@@ -36,8 +36,8 @@
   transition: opacity .6s var(--ease), filter .6s var(--ease);
 }
 .home-art img { height: 100%; width: auto; display: block; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, .45)); }
-.art-left { right: calc(50% + 52px); left: auto; animation: artInLeft 1.5s var(--ease-out) both; }
-.art-right { left: calc(50% + 52px); right: auto; animation: artInRight 1.5s var(--ease-out) .18s both; }
+.art-left { right: calc(50% + 132px); left: auto; animation: artInLeft 1.5s var(--ease-out) both; }
+.art-right { left: calc(50% + 132px); right: auto; animation: artInRight 1.5s var(--ease-out) .18s both; }
 @keyframes artInLeft {
   from { opacity: 0; transform: translate3d(-46px, 22px, 0) scale(.96); }
   to { opacity: .92; transform: none; }
@@ -57,19 +57,19 @@
 
 @media (max-width: 820px) {
   .home-art {
-    height: 68vh;
+    height: 74vh;
     top: 1vh;
     opacity: .45;
   }
-  .art-left { right: calc(50% + 34px); left: auto; }
-  .art-right { left: calc(50% + 34px); right: auto; }
+  .art-left { right: calc(50% + 84px); left: auto; }
+  .art-right { left: calc(50% + 84px); right: auto; }
   :root[data-theme="paper"] .home-art,
   :root[data-theme="mist"] .home-art { opacity: .52; }
 }
 @media (max-width: 460px) {
-  .home-art { height: 62vh; top: 1vh; opacity: .4; }
-  .art-left { right: calc(50% + 30px); left: auto; }
-  .art-right { left: calc(50% + 30px); right: auto; }
+  .home-art { height: 70vh; top: 1vh; opacity: .4; }
+  .art-left { right: calc(50% + 74px); left: auto; }
+  .art-right { left: calc(50% + 74px); right: auto; }
 }
 
 .home-halo {
