@@ -114,3 +114,27 @@ export const Trash2 = (p: P) => (
     <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
   </svg>
 );
+
+export const Palette = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3a9 9 0 1 0 0 18h1.8a2.2 2.2 0 0 0 1.7-3.6 1.9 1.9 0 0 1 1.5-3.1H19a2.9 2.9 0 0 0 2.9-2.9A7.9 7.9 0 0 0 12 3Z" />
+    <circle cx="8.2" cy="9.6" r=".9" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="7.2" r=".9" fill="currentColor" stroke="none" />
+    <circle cx="7.2" cy="14" r=".9" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const Link2 = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9.5 14.5 14.5 9.5" />
+    <path d="M11 6.5 12.6 5a4 4 0 0 1 5.7 5.7L16.7 12.3" />
+    <path d="M13 17.5 11.4 19a4 4 0 0 1-5.7-5.7L7.3 11.7" />
+  </svg>
+);
+
+export const KeyRound = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="8" cy="15" r="4" />
+    <path d="m11 12 9-9M17 3l3 3M14 6l3 3" />
+  </svg>
+);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Plus, Trash2, Check } from './icons';
 import { DEFAULT_PERSONA, uid, type ApiProfile, type Settings } from '../lib/store';
 import { sound } from '../lib/sound';
+import { StylePicker } from './Pieces';
 
 interface Props {
   settings: Settings;
@@ -13,13 +14,6 @@ const THEMES: { key: Settings['theme']; name: string; cls: string }[] = [
   { key: 'jade', name: '玄玉', cls: 'sw-jade' },
   { key: 'paper', name: '宣纸', cls: 'sw-paper' },
   { key: 'night', name: '夜澜', cls: 'sw-night' },
-];
-
-const PIECES: { key: Settings['pieces']; name: string }[] = [
-  { key: 'gem', name: '玉璧' },
-  { key: 'stone', name: '围棋子' },
-  { key: 'star', name: '星芒' },
-  { key: 'scale', name: '鳞羽' },
 ];
 
 export function SettingsModal({ settings, onChange, onClose }: Props) {
@@ -87,21 +81,13 @@ export function SettingsModal({ settings, onChange, onClose }: Props) {
             </div>
 
             <div className="field">
-              <label>棋子风格</label>
-              <div className="seg">
-                {PIECES.map((p) => (
-                  <button
-                    key={p.key}
-                    className={settings.pieces === p.key ? 'on' : ''}
-                    onClick={() => {
-                      onChange({ pieces: p.key });
-                      sound.play('click');
-                    }}
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
+              <label>
+                棋子样式 <span className="lbl-hint">红蓝双方各自独立选择</span>
+              </label>
+              <div className="side-label red">红 方</div>
+              <StylePicker color="red" value={settings.redPiece} onPick={(k) => onChange({ redPiece: k as Settings['redPiece'] })} />
+              <div className="side-label blue">蓝 方</div>
+              <StylePicker color="blue" value={settings.bluePiece} onPick={(k) => onChange({ bluePiece: k as Settings['bluePiece'] })} />
             </div>
 
             <div className="field">

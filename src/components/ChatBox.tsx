@@ -5,6 +5,7 @@ export interface ChatMsg {
   role: 'me' | 'other' | 'system';
   text: string;
   name?: string;
+  time?: string;
 }
 
 interface Props {
@@ -41,7 +42,9 @@ export function ChatBox({ messages, onSend, disabled, busy, placeholder, height 
         )}
         {messages.map((m) => (
           <div className={`msg ${m.role === 'me' ? 'me' : m.role === 'system' ? 'sys' : ''}`} key={m.id}>
+            {m.role !== 'system' && m.name && <div className="msg-name">{m.name}</div>}
             <div className="bubble">{m.text}</div>
+            {m.role !== 'system' && m.time && <div className="msg-time">{m.time}</div>}
           </div>
         ))}
         {busy && (

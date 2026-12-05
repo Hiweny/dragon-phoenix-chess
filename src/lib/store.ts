@@ -1,5 +1,10 @@
 export type ThemeName = 'jade' | 'paper' | 'night';
-export type PieceStyleName = 'gem' | 'stone' | 'star' | 'scale';
+
+/** 红方可选的棋子样式 */
+export type RedStyle = 'star' | 'sun' | 'apple' | 'gothic' | 'bone';
+/** 蓝方可选的棋子样式 */
+export type BlueStyle = 'star' | 'moon' | 'orbit' | 'rose' | 'burst';
+export type PieceStyleName = RedStyle | BlueStyle;
 
 export interface ApiProfile {
   id: string;
@@ -11,7 +16,10 @@ export interface ApiProfile {
 
 export interface Settings {
   theme: ThemeName;
-  pieces: PieceStyleName;
+  /** 红方棋子样式 */
+  redPiece: RedStyle;
+  /** 蓝方棋子样式 */
+  bluePiece: BlueStyle;
   sound: boolean;
   volume: number;
   playerName: string;
@@ -29,7 +37,8 @@ export const DEFAULT_PERSONA = `你是「星子」，一位从容优雅的棋手
 
 export const defaultSettings: Settings = {
   theme: 'jade',
-  pieces: 'gem',
+  redPiece: 'star',
+  bluePiece: 'star',
   sound: true,
   volume: 0.7,
   playerName: '',
@@ -40,6 +49,33 @@ export const defaultSettings: Settings = {
   animLevel: 'full',
 };
 
+const RED_KEYS: RedStyle[] = ['star', 'sun', 'apple', 'gothic', 'bone'];
+const BLUE_KEYS: BlueStyle[] = ['star', 'moon', 'orbit', 'rose', 'burst'];
+
+/** 旧版本只有 pieces: gem|stone|star|scale，迁移到新体系 */
+function migrate(parsed: Record<string, unknown>): Partial<Settings> {
+  const out: Partial<Settings> = {};
+  if (RED_KEYS.includes(parsed.redPiece as RedStyle)) out.redPiece = parsed.redPiece as RedStyle;
+  if (BLUE_KEYS.includes(parsed.bluePiece as BlueStyle)) out.bluePiece = parsed.bluePiece as BlueStyle;
+  if (!out.redPiece || !out.bluePiece) {
+    const old = parsed.pieces as string | undefined;
+    if (old === 'star') {
+      out.redPiece = out.redPiece || 'star';
+      out.bluePiece = out.bluePiece || 'star';
+    } else if (old === 'scale') {
+      out.redPiece = out.redPiece || 'bone';
+      out.bluePiece = out.bluePiece || 'rose';
+    } else if (old === 'gem') {
+      out.redPiece = out.redPiece || 'sun';
+      out.bluePiece = out.bluePiece || 'moon';
+    } else if (old === 'stone') {
+      out.redPiece = out.redPiece || 'apple';
+      out.bluePiece = out.bluePiece || 'orbit';
+    }
+  }
+  return out;
+}
+
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
@@ -48,6 +84,7 @@ export function loadSettings(): Settings {
     return {
       ...defaultSettings,
       ...parsed,
+      ...migrate(parsed),
       profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
     };
   } catch {

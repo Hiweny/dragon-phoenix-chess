@@ -140,6 +140,30 @@
   0%, 100% { opacity: .35; transform: scale(.92); }
   50% { opacity: 1; transform: scale(1.04); }
 }
+/* 成凤吃子：已选中第一颗（待再选一颗）的强反馈 */
+.eat-pick-ring {
+  fill: none;
+  stroke: #ffd166;
+  stroke-width: 3.2;
+  stroke-dasharray: 10 6;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pickSpin 6s linear infinite, pickPulse 1.2s var(--ease) infinite;
+}
+.eat-pick-halo {
+  fill: rgba(255, 209, 102, .12);
+  animation: pickHalo 1.2s var(--ease) infinite;
+}
+@keyframes pickSpin { to { transform: rotate(360deg); } }
+@keyframes pickPulse {
+  0%, 100% { opacity: .65; stroke-width: 2.6; }
+  50% { opacity: 1; stroke-width: 4; }
+}
+@keyframes pickHalo {
+  0%, 100% { opacity: .35; }
+  50% { opacity: .7; }
+}
+
 .move-hint {
   fill: var(--gold);
   opacity: .28;
@@ -166,10 +190,10 @@
   transform-origin: center;
   transition: transform .25s var(--ease);
 }
-.piece .pc-shadow { fill: rgba(0, 0, 0, .45); filter: blur(6px); }
+.piece .pc-shadow { fill: url(#softShadow); }
 .piece .pc-body { stroke: rgba(0, 0, 0, .35); stroke-width: 1; }
 .piece .pc-rim { stroke: rgba(255, 255, 255, .18); stroke-width: 1.6; }
-.piece .pc-hi { fill: rgba(255, 255, 255, .34); filter: blur(2px); }
+.piece .pc-hi { fill: rgba(255, 255, 255, .3); }
 .piece .pc-hi-line { stroke: rgba(255, 255, 255, .4); stroke-width: 2.4; stroke-linecap: round; filter: blur(1px); }
 .piece .pc-glow { fill: rgba(255, 255, 255, .08); }
 .piece .pc-inner { stroke: rgba(255, 255, 255, .2); stroke-width: 1.2; }
@@ -203,8 +227,8 @@
   stroke-width: 1.2;
   opacity: .6;
 }
-.piece.is-dragon,
-.piece.is-phoenix { filter: drop-shadow(0 0 10px var(--glow)); }
+.piece.is-dragon .pc-role-dragon,
+.piece.is-phoenix .pc-role-phoenix { filter: drop-shadow(0 0 6px var(--glow)); }
 
 .piece.is-fresh .pc-anim { animation: pieceDrop .42s var(--ease-out); }
 @keyframes pieceDrop {
@@ -214,11 +238,36 @@
 }
 .piece.is-ghost { opacity: .35; pointer-events: none; }
 
-/* 棋子风格：围棋子（哑光） */
-:root[data-pieces="stone"] .piece .pc-hi,
-:root[data-pieces="stone"] .piece .pc-glow { display: none; }
-:root[data-pieces="stone"] .piece .pc-body { stroke: rgba(0, 0, 0, .5); stroke-width: 1.5; }
-:root[data-pieces="seal"] .piece .pc-shadow { opacity: .6; }
+/* ── 素材棋子（吧唧）：直接是整张抠好的图，轻微投影脱离棋盘 ── */
+.piece .pc-img {
+  /* 不用 CSS 滤镜：移动端大面积 filter 会触发反复重绘，导致棋子闪烁 */
+  image-rendering: auto;
+}
+.piece .pc-hi.ghost-hi { display: none; }
+
+/* ── 赤日 ── */
+.st-sun-1 { stop-color: #ffe6a8; }
+.st-sun-2 { stop-color: #f28a34; }
+.st-sun-3 { stop-color: #a52a1c; }
+.piece .sun-rays path { fill: #f0a13c; opacity: .92; }
+.piece .sun-ring { stroke: rgba(255, 218, 158, .55); stroke-width: 1.6; }
+.piece .sun-core { stroke: rgba(255, 244, 214, .65); stroke-width: 1.4; }
+.piece .sun-cloud {
+  stroke: rgba(255, 232, 186, .6);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  fill: none;
+}
+.piece .sun-cloud.dim { opacity: .45; }
+
+/* ── 弯月 ── */
+.st-moon-1 { stop-color: #ffffff; }
+.st-moon-2 { stop-color: #d3e6fa; }
+.st-moon-3 { stop-color: #7d9fc8; }
+.piece .moon-halo { fill: rgba(190, 220, 255, .12); filter: blur(5px); }
+.piece.style-moon .pc-body { stroke: rgba(255, 255, 255, .22); stroke-width: 1; }
+.piece .moon-rim { stroke: rgba(255, 255, 255, .4); stroke-width: 1.2; }
+.piece .moon-stars path { fill: rgba(255, 255, 255, .9); filter: drop-shadow(0 0 3px rgba(150, 200, 255, .9)); }
 
 /* ============ 成龙 / 成凤 特效 ============ */
 .fx-root { pointer-events: none; }
@@ -442,3 +491,10 @@
 .piece .motif-wave circle { stroke: rgba(220, 240, 255, .68); stroke-width: 1.6; }
 .sel-ring.red { stroke: #ff9d8f; }
 .sel-ring.blue { stroke: #9ecdff; }
+
+
+/* ============ 棋盘底板纹理（按主题切换） ============ */
+.board-tex { opacity: 0; transition: opacity .5s var(--ease); }
+:root[data-theme="jade"] .board-tex.tex-jade { opacity: .5; }
+:root[data-theme="night"] .board-tex.tex-night { opacity: .46; }
+:root[data-theme="paper"] .board-tex.tex-paper { opacity: .32; }

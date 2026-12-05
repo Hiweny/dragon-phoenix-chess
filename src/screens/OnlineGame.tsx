@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Game, type Color, type Mode, type SerializedGame } from '../lib/game/engine';
+import { Game, type Color, type Effect, type Mode } from '../lib/game/engine';
 import { Board } from '../components/Board';
 import { ChatBox, type ChatMsg } from '../components/ChatBox';
 import type { Settings } from '../lib/store';
@@ -7,8 +7,9 @@ import { getPlayerId } from '../lib/store';
 import { sound } from '../lib/sound';
 import { RoomClient, fetchNewCode, type RoomInfo, type ServerMsg } from '../lib/net';
 import type { FxItem } from '../components/Effects';
-import { X, Copy, Check, LogIn, Plus, Flag, MessageSquare, RefreshCw, WifiOff } from '../components/icons';
+import { X, Copy, Check, LogIn, Plus, Flag, MessageSquare, RefreshCw, WifiOff, Palette, Link2, KeyRound } from '../components/icons';
 import { HandDots } from '../components/HandDots';
+import { StylePicker } from '../components/Pieces';
 
 let fxId = 1;
 
@@ -17,11 +18,12 @@ interface Props {
   settings: Settings;
   toast: (s: string) => void;
   onExit: () => void;
+  onUpdate: (patch: Partial<Settings>) => void;
 }
 
 type Stage = 'lobby' | 'connecting' | 'room';
 
-export function OnlineGame({ mode, settings, toast, onExit }: Props) {
+export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
   const [stage, setStage] = useState<Stage>('lobby');
   const [name, setName] = useState(settings.playerName || '');
   const [joinCode, setJoinCode] = useState('');
@@ -33,6 +35,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
   const [copied, setCopied] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [look, setLook] = useState(false);
   const chatOpenRef = useRef(false);
   const [result, setResult] = useState<{ winner: Color | null; draw: boolean; reason: string } | null>(null);
   const [, force] = useState(0);
@@ -43,7 +46,54 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
   const selRef = useRef<string | null>(null);
   const roomRef = useRef<RoomInfo | null>(null);
   const pidRef = useRef(getPlayerId());
+  const lastSeqRef = useRef(0);
+  const pendingRef = useRef(0);
 
+  /** 统一的特效 / 音效播放入口 */
+  const playEffects = useCallback((effects: Effect[] | undefined, me: Color | null) => {
+    const items: FxItem[] = [];
+    for (const e of effects || []) {
+      if ((e.type === 'dragon' || e.type === 'phoenix') && e.lines?.length) {
+        for (const line of e.lines) items.push({ id: fxId++, kind: e.type, line, color: e.color || 'red' });
+      }
+      if (e.type === 'place') sound.play(me && e.color === me ? 'place' : 'placeOpp');
+      if (e.type === 'move') sound.play('move');
+      if (e.type === 'capture') sound.play('capture');
+      if (e.type === 'dragon') sound.play('dragon');
+      if (e.type === 'phoenix') sound.play('phoenix');
+      if (e.type === 'win') sound.play(e.color === me ? 'win' : 'lose');
+    }
+    if (items.length) setFx((prev) => [...prev, ...items]);
+  }, []);
+
+  /** 本地先落子（乐观渲染），服务端确认后再对齐 */
+  const applyLocal = useCallback(
+    (mv: { type: 'place' | 'move' | 'eat'; node?: string; from?: string; to?: string }): boolean => {
+      const gg = gameRef.current;
+      const r = roomRef.current;
+      if (!gg || !r) return false;
+      const g2 = gg.clone();
+      let res;
+      if (mv.type === 'place') res = g2.placeAt(mv.node!);
+      else if (mv.type === 'move') res = g2.moveFrom(mv.from!, mv.to!);
+      else res = g2.eatAt(mv.node!);
+      if (!res.ok) {
+        sound.play('error');
+        toast(res.message || '无效走法');
+        return false;
+      }
+      g2.selected = null;
+      selRef.current = null;
+      gameRef.current = g2;
+      setGame(g2);
+      pendingRef.current += 1;
+      // 吃子的"选中/切换"瞬间缺少音效，这里补上反馈
+      if (res.kind === 'select') sound.play('select');
+      playEffects(res.effects, r.you);
+      return true;
+    },
+    [toast, playEffects],
+  );
 
   const handleMsg = useCallback((msg: ServerMsg) => {
     switch (msg.t) {
@@ -55,6 +105,8 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
         setRoom(msg.room);
         roomRef.current = msg.room;
         selRef.current = null;
+        lastSeqRef.current = (msg as any).seq ?? 0;
+        pendingRef.current = 0;
         setStage('room');
         setResult(
           msg.room.overInfo
@@ -65,26 +117,21 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
         break;
       }
       case 'state': {
+        const seq = msg.seq ?? 0;
+        setRoom(msg.room);
+        roomRef.current = msg.room;
+        // 乱序旧包直接丢弃
+        if (seq < lastSeqRef.current) break;
+        // 该包尚未包含我刚提交的动作 —— 保留本地乐观结果，避免棋子回跳
+        if (pendingRef.current > 0 && seq < lastSeqRef.current + pendingRef.current) break;
+        pendingRef.current = 0;
+        lastSeqRef.current = seq;
         const g = gameRef.current || new Game(msg.room.mode);
         g.load(msg.game);
         g.selected = selRef.current;
         gameRef.current = g;
         setGame(g);
-        setRoom(msg.room);
-        roomRef.current = msg.room;
-        const items: FxItem[] = [];
-        for (const e of msg.effects || []) {
-          if ((e.type === 'dragon' || e.type === 'phoenix') && e.lines?.length) {
-            for (const line of e.lines) items.push({ id: fxId++, kind: e.type, line, color: e.color || 'red' });
-          }
-          if (e.type === 'place') sound.play(msg.by === msg.you ? 'place' : 'placeOpp');
-          if (e.type === 'move') sound.play('move');
-          if (e.type === 'capture') sound.play('capture');
-          if (e.type === 'dragon') sound.play('dragon');
-          if (e.type === 'phoenix') sound.play('phoenix');
-          if (e.type === 'win') sound.play(msg.room.you === e.color ? 'win' : 'lose');
-        }
-        if (items.length) setFx((prev) => [...prev, ...items]);
+        playEffects(msg.effects, msg.you ?? null);
         if (msg.room.status === 'over' && msg.room.overInfo) {
           setResult({ winner: msg.room.overInfo.winner, draw: !!msg.room.overInfo.draw, reason: msg.room.overInfo.reason });
         } else {
@@ -107,6 +154,11 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
       case 'reject':
         sound.play('error');
         toast(msg.message);
+        // 本地乐观可能已生效，向服务端取一次权威状态
+        if (pendingRef.current > 0) {
+          pendingRef.current = 0;
+          clientRef.current?.send({ t: 'sync' });
+        }
         break;
       case 'error':
         toast(msg.message);
@@ -118,7 +170,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
         break;
     }
     rerender();
-  }, [toast]);
+  }, [toast, playEffects]);
 
   const connect = useCallback(
     (code: string) => {
@@ -223,9 +275,10 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
           toast('只能移动到相邻空位');
           return;
         }
-        clientRef.current?.send({ t: 'move', move: { type: 'move', from: sel, to: id } });
         selRef.current = null;
         gg.selected = null;
+        if (!applyLocal({ type: 'move', from: sel, to: id })) return;
+        clientRef.current?.send({ t: 'move', move: { type: 'move', from: sel, to: id } });
         return;
       }
       if (gg.phase === 'eating') {
@@ -234,12 +287,14 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
           toast('这颗棋子不能吃');
           return;
         }
+        if (!applyLocal({ type: 'eat', node: id })) return;
         clientRef.current?.send({ t: 'move', move: { type: 'eat', node: id } });
         return;
       }
+      if (!applyLocal({ type: 'place', node: id })) return;
       clientRef.current?.send({ t: 'move', move: { type: 'place', node: id } });
     },
-    [toast],
+    [toast, applyLocal],
   );
 
   const sendChat = useCallback(
@@ -277,13 +332,40 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
     }
   }, [room, toast]);
 
+  const copyRoomCode = useCallback(async () => {
+    if (!room) return;
+    try {
+      await navigator.clipboard.writeText(room.code);
+      toast('房间码已复制');
+    } catch {
+      toast(`房间码：${room.code}`);
+    }
+  }, [room, toast]);
+
+  const openChat = useCallback(() => {
+    setChatOpen(true);
+    chatOpenRef.current = true;
+    setUnread(0);
+  }, []);
+  const closeChat = useCallback(() => {
+    setChatOpen(false);
+    chatOpenRef.current = false;
+  }, []);
+
   const messages: ChatMsg[] = useMemo(() => {
     if (!room) return [];
-    return room.chat.map((c) => ({
-      id: c.id,
-      role: c.from === 'system' ? ('system' as const) : c.from === room.you ? ('me' as const) : ('other' as const),
-      text: c.from === 'system' ? c.text : `${c.name}：${c.text}`,
-    }));
+    return room.chat.map((c) => {
+      const d = new Date(c.ts || Date.now());
+      const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      if (c.from === 'system') return { id: c.id, role: 'system' as const, text: c.text };
+      return {
+        id: c.id,
+        role: c.from === room.you ? ('me' as const) : ('other' as const),
+        text: c.text,
+        name: c.name,
+        time,
+      };
+    });
   }, [room]);
 
   // ── 大厅 ──────────────────────────────────────────
@@ -380,12 +462,24 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
         >
           <X size={20} />
         </button>
-        <div className="tb-title" data-code={room.code}>
-          房间 {room.code} · {mode === 'dragon' ? '龙棋' : '凤棋'}
-        </div>
-        <button className="tb-btn" onClick={copyCode} aria-label="复制邀请">
-          {copied ? <Check size={18} /> : <Copy size={18} />}
+        <button className="tb-title" onClick={copyRoomCode} title="点击复制房间码">
+          房间 <b>{room.code}</b>
         </button>
+        <div className="tb-tools">
+          <button className="tb-btn" onClick={copyCode} aria-label="复制邀请链接" title="复制邀请链接">
+            {copied ? <Check size={17} /> : <Link2 size={17} />}
+          </button>
+          <button className="tb-btn" onClick={copyRoomCode} aria-label="复制房间码" title="复制房间码">
+            <KeyRound size={17} />
+          </button>
+          <button className="tb-btn" onClick={() => setLook(true)} aria-label="外观" title="外观">
+            <Palette size={17} />
+          </button>
+          <button className="tb-btn only-mobile tb-chat" onClick={openChat} aria-label="对话">
+            <MessageSquare size={17} />
+            {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
+          </button>
+        </div>
       </div>
 
       <div className="play-area">
@@ -423,7 +517,8 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
             <Board
               game={g}
               onNode={handleNode}
-              pieceStyle={settings.pieces}
+              redStyle={settings.redPiece}
+              blueStyle={settings.bluePiece}
               effects={fx}
               onEffectDone={(id) => setFx((prev) => prev.filter((x) => x.id !== id))}
               disabled={!myTurn || waiting}
@@ -436,8 +531,11 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
               <span>
                 等待对手加入… 房间码 <b style={{ color: 'var(--gold)' }}>{room.code}</b>
               </span>
-              <button className="btn btn-sm" onClick={copyCode} style={{ marginLeft: 6 }}>
-                <Copy size={12} /> 邀请
+              <button className="btn btn-sm" onClick={copyRoomCode} style={{ marginLeft: 6 }}>
+                <KeyRound size={12} /> 房间码
+              </button>
+              <button className="btn btn-sm" onClick={copyCode}>
+                <Link2 size={12} /> 邀请
               </button>
             </div>
           ) : (
@@ -450,11 +548,7 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
           <div className="dock">
             <button
               className="btn btn-sm only-mobile"
-              onClick={() => {
-                setChatOpen(true);
-                chatOpenRef.current = true;
-                setUnread(0);
-              }}
+              onClick={openChat}
             >
               <MessageSquare size={14} /> 对话
               {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
@@ -498,17 +592,59 @@ export function OnlineGame({ mode, settings, toast, onExit }: Props) {
       {chatOpen && (
         <div
           className="modal-mask"
-          onClick={() => {
-            setChatOpen(false);
-            chatOpenRef.current = false;
-          }}
+          onClick={closeChat}
         >
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3>对局对话</h3>
             <ChatBox messages={messages} onSend={sendChat} placeholder="和对手聊两句…" height="44vh" />
             <div className="modal-actions">
-              <button className="btn" onClick={() => setChatOpen(false)}>
+              <button className="btn" onClick={closeChat}>
                 关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {look && (
+        <div className="modal-mask" onClick={() => setLook(false)}>
+          <div className="modal" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+            <h3>外 观</h3>
+            <div className="field">
+              <label>主题</label>
+              <div className="theme-grid">
+                {([
+                  ['jade', '玄玉', 'sw-jade'],
+                  ['paper', '宣纸', 'sw-paper'],
+                  ['night', '夜澜', 'sw-night'],
+                ] as const).map(([k, n, c]) => (
+                  <button
+                    key={k}
+                    className={`theme-swatch ${settings.theme === k ? 'on' : ''}`}
+                    onClick={() => {
+                      onUpdate({ theme: k });
+                      sound.play('click');
+                    }}
+                  >
+                    <div className={`sw ${c}`} />
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="field">
+              <label>
+                红方棋子 <span className="lbl-hint">仅改变本机显示</span>
+              </label>
+              <StylePicker color="red" value={settings.redPiece} onPick={(k) => onUpdate({ redPiece: k as Settings['redPiece'] })} />
+            </div>
+            <div className="field">
+              <label>蓝方棋子</label>
+              <StylePicker color="blue" value={settings.bluePiece} onPick={(k) => onUpdate({ bluePiece: k as Settings['bluePiece'] })} />
+            </div>
+            <div className="modal-actions">
+              <button className="btn btn-primary" onClick={() => setLook(false)}>
+                完成
               </button>
             </div>
           </div>

@@ -293,7 +293,8 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
             <Board
               game={g}
               onNode={handleNode}
-              pieceStyle={settings.pieces}
+              redStyle={settings.redPiece}
+              blueStyle={settings.bluePiece}
               effects={fx}
               onEffectDone={(id) => setFx((prev) => prev.filter((x) => x.id !== id))}
               disabled={vsAI && !myTurn}

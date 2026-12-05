@@ -83,7 +83,7 @@ class SoundEngine {
     dur: number,
     type: OscillatorType,
     gain: number,
-    opts: { slideTo?: number; delay?: number; reverb?: number } = {},
+    opts: { slideTo?: number; delay?: number; reverb?: number; vib?: { rate: number; depth: number } } = {},
   ) {
     const ctx = this.ctx!;
     const t = this.now() + (opts.delay || 0);
@@ -95,6 +95,16 @@ class SoundEngine {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.012, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (opts.vib) {
+      const lfo = ctx.createOscillator();
+      const lg = ctx.createGain();
+      lfo.type = 'sine';
+      lfo.frequency.value = opts.vib.rate;
+      lg.gain.value = opts.vib.depth;
+      lfo.connect(lg).connect(osc.frequency);
+      lfo.start(t);
+      lfo.stop(t + dur + 0.05);
+    }
     osc.connect(g);
     g.connect(this.master!);
     if (opts.reverb && this.reverb) {
@@ -168,22 +178,26 @@ class SoundEngine {
         break;
       }
       case 'dragon': {
-        this.tone(72, 0.9, 'sawtooth', 0.16, { slideTo: 34, reverb: 0.5 });
-        this.tone(144, 0.7, 'sine', 0.12, { slideTo: 70, reverb: 0.5 });
-        this.tone(220, 0.55, 'triangle', 0.07, { reverb: 0.6 });
-        this.tone(330, 0.5, 'sine', 0.05, { reverb: 0.6, delay: 0.06 });
-        this.noise(0.7, 0.18, { type: 'bandpass', freq: 400, q: 0.6, toFreq: 2400 }, { reverb: 0.5 });
+        // 龙吟：极低频胸腔共振 + 喉部嘶鸣 + 长混响，先扬后挫
+        this.tone(46, 1.7, 'sine', 0.34, { reverb: 0.55, vib: { rate: 5.3, depth: 3.2 } });
+        this.tone(66, 1.5, 'sawtooth', 0.11, { slideTo: 50, reverb: 0.6, vib: { rate: 6.1, depth: 5 } });
+        this.tone(98, 1.3, 'sawtooth', 0.06, { slideTo: 74, reverb: 0.55, delay: 0.06 });
+        this.tone(196, 1.1, 'triangle', 0.05, { slideTo: 132, reverb: 0.6, delay: 0.08 });
+        this.noise(1.2, 0.15, { type: 'bandpass', freq: 540, q: 0.9, toFreq: 300 }, { reverb: 0.55 });
+        this.noise(0.85, 0.07, { type: 'bandpass', freq: 1900, q: 1.5, toFreq: 850 }, { reverb: 0.5, delay: 0.06 });
+        this.noise(1.6, 0.05, { type: 'lowpass', freq: 320 }, { reverb: 0.6 });
         break;
       }
       case 'phoenix': {
-        const base = 523.25;
-        [0, 4, 7, 12].forEach((semi, i) => {
-          const f = base * Math.pow(2, semi / 12);
-          this.tone(f, 0.7, 'sine', 0.12, { delay: i * 0.075, reverb: 0.65 });
-          this.tone(f * 2, 0.5, 'triangle', 0.03, { delay: i * 0.075, reverb: 0.6 });
-        });
-        this.noise(0.5, 0.1, { type: 'highpass', freq: 3200 }, { reverb: 0.4 });
-        this.tone(2093, 0.9, 'sine', 0.04, { delay: 0.3, reverb: 0.8 });
+        // 凤鸣：清亮上扬的连鸣 + 铃音泛音，尾音悠长
+        this.tone(784, 0.42, 'sine', 0.15, { slideTo: 1175, reverb: 0.6 });
+        this.tone(1047, 0.5, 'triangle', 0.07, { slideTo: 1568, delay: 0.16, reverb: 0.65 });
+        this.tone(1319, 0.62, 'sine', 0.13, { slideTo: 1976, delay: 0.3, reverb: 0.72 });
+        this.tone(1976, 0.7, 'triangle', 0.05, { delay: 0.48, reverb: 0.7, vib: { rate: 7, depth: 12 } });
+        [2637, 3136, 3951].forEach((f, i) =>
+          this.tone(f, 1.15, 'sine', 0.032, { delay: 0.4 + i * 0.09, reverb: 0.85, vib: { rate: 6, depth: 6 } }),
+        );
+        this.noise(0.55, 0.07, { type: 'highpass', freq: 4600 }, { reverb: 0.5 });
         break;
       }
       case 'select': {

@@ -340,8 +340,8 @@ export class Room {
         ts: Date.now(),
       };
       d.chat = [...d.chat, m].slice(-MAX_CHAT);
-      await this.persist();
       this.broadcast({ t: 'chat', msg: m });
+      await this.persist();
       return;
     }
 
@@ -440,8 +440,9 @@ export class Room {
         this.data!.overInfo = { winner: g.winner, reason: 'normal', draw: g.draw };
         this.pushSystem(g.draw ? '和棋' : `${g.winner === 'red' ? '粉方' : '蓝方'}获胜`);
       }
-      await this.persist();
+      // 先广播再落盘：避免 DO storage 写入把落子延迟推高
       this.broadcastState(res.effects, color);
+      await this.persist();
       if (res.kind === 'select' || res.kind === 'deselect') {
         // 选择只影响本人，附带一个轻量提示
       }

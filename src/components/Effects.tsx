@@ -26,6 +26,8 @@ function DragonFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: 
   const dy = y2 - y1;
   const len = Math.hypot(dx, dy);
   const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  // 线从右往左时，rotate 会把龙整个倒过来 —— 用垂直镜像把"上"始终留在上方
+  const flipY = Math.cos((ang * Math.PI) / 180) < 0 ? -1 : 1;
   const off = -(len + DRAGON_W * 0.6);
 
   return (
@@ -38,7 +40,7 @@ function DragonFx({ x1, y1, x2, y2 }: { x1: number; y1: number; x2: number; y2: 
         className="fx-beam"
         style={{ strokeDasharray: len, strokeDashoffset: len }}
       />
-      <g transform={`translate(${x1} ${y1}) rotate(${ang})`}>
+      <g transform={`translate(${x1} ${y1}) rotate(${ang}) scale(1 ${flipY})`}>
         <g className="dragon-run" style={{ ['--from' as any]: `${off}px`, ['--to' as any]: `${len + DRAGON_W * 0.5}px` }}>
           <g className="dragon-sway">
             <image

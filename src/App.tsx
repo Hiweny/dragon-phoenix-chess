@@ -10,6 +10,7 @@ import { LocalGame } from './screens/LocalGame';
 import { OnlineGame } from './screens/OnlineGame';
 import { RulesModal } from './components/RulesModal';
 import { SettingsModal } from './components/SettingsModal';
+import { PIECE_IMAGES } from './components/Pieces';
 import type { Mode } from './lib/game/engine';
 import grainUrl from './assets/textures/grain.webp';
 import dragonUrl from './assets/fx/dragon.webp';
@@ -64,11 +65,10 @@ export default function App() {
   useEffect(() => {
     const el = document.documentElement;
     el.dataset.theme = settings.theme;
-    el.dataset.pieces = settings.pieces;
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', settings.theme === 'paper' ? '#f5efe3' : settings.theme === 'night' ? '#080d18' : '#0b1112');
-  }, [settings.theme, settings.pieces]);
+  }, [settings.theme]);
 
   useEffect(() => {
     sound.enabled = settings.sound;
@@ -78,7 +78,7 @@ export default function App() {
   // 空闲时预加载特效贴图，避免首次成龙/成凤时有延迟
   useEffect(() => {
     const t = setTimeout(() => {
-      for (const u of [dragonUrl, phoenixUrl]) {
+      for (const u of [dragonUrl, phoenixUrl, ...PIECE_IMAGES]) {
         const img = new Image();
         img.src = u;
       }
@@ -140,6 +140,7 @@ export default function App() {
             settings={settings}
             toast={toast}
             onExit={() => setRoute({ name: 'home' })}
+            onUpdate={update}
           />
         )}
       </div>

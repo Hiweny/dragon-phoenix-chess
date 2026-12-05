@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Mode } from '../lib/game/engine';
 import type { Settings } from '../lib/store';
 import { sound } from '../lib/sound';
+import dragonArt from '../assets/fx/home-dragon.webp';
+import phoenixArt from '../assets/fx/home-phoenix.webp';
 
 interface HomeProps {
   settings: Settings;
@@ -27,12 +29,39 @@ const MODES: { key: Mode; name: string; desc: string; tag: string; glyph: string
   },
 ];
 
+const LAST_MODE_KEY = 'dpc-last-mode';
+
+function readLastMode(): Mode {
+  try {
+    const v = localStorage.getItem(LAST_MODE_KEY);
+    if (v === 'dragon' || v === 'phoenix') return v;
+  } catch {
+    /* ignore */
+  }
+  return 'dragon';
+}
+
 export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
-  const [mode, setMode] = useState<Mode>('phoenix');
+  const [mode, setMode] = useState<Mode>(readLastMode);
   const cur = MODES.find((m) => m.key === mode)!;
+  const pick = (k: Mode) => {
+    setMode(k);
+    try {
+      localStorage.setItem(LAST_MODE_KEY, k);
+    } catch {
+      /* ignore */
+    }
+    sound.play('click');
+  };
 
   return (
     <div className="home fade-in">
+      <div className="home-art art-left" aria-hidden>
+        <img src={dragonArt} alt="" />
+      </div>
+      <div className="home-art art-right" aria-hidden>
+        <img src={phoenixArt} alt="" />
+      </div>
       <div className="home-halo" aria-hidden>
         <div className="glow" />
         <div className="ring" />
@@ -58,10 +87,7 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
           <button
             key={m.key}
             className={`mode-card ${mode === m.key ? 'on' : ''}`}
-            onClick={() => {
-              setMode(m.key);
-              sound.play('click');
-            }}
+            onClick={() => pick(m.key)}
             style={
               mode === m.key
                 ? { borderColor: 'var(--gold)', boxShadow: '0 0 0 1px var(--glow), 0 16px 40px rgba(0,0,0,.28)' }

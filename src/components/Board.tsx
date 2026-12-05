@@ -3,6 +3,9 @@ import { Game, type Color } from '../lib/game/engine';
 import { getGeometry } from '../lib/game/geometry';
 import { Piece, PieceDefs, type PieceStyle } from './Pieces';
 import { Effects, type FxItem } from './Effects';
+import texJade from '../assets/textures/board-jade.webp';
+import texNight from '../assets/textures/board-night.webp';
+import texPaper from '../assets/textures/board-paper.webp';
 
 const U = 100;
 const C = 500;
@@ -22,14 +25,15 @@ function ringPath(r: number) {
 interface BoardProps {
   game: Game;
   onNode: (id: string) => void;
-  pieceStyle: PieceStyle;
+  redStyle: PieceStyle;
+  blueStyle: PieceStyle;
   effects: FxItem[];
   onEffectDone: (id: number) => void;
   disabled?: boolean;
   myColor?: Color | null;
 }
 
-export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disabled, myColor }: BoardProps) {
+export function Board({ game, onNode, redStyle, blueStyle, effects, onEffectDone, disabled, myColor }: BoardProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const geom = getGeometry(game.mode);
 
@@ -106,6 +110,9 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
           <stop offset="50%" className="st-gold-2" />
           <stop offset="100%" className="st-gold-3" />
         </linearGradient>
+        <clipPath id="plateClip">
+          <rect x="18" y="18" width="964" height="964" rx="26" />
+        </clipPath>
         <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="6" result="b" />
           <feMerge>
@@ -125,6 +132,12 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
 
       {/* 棋盘底板 */}
       <rect x="18" y="18" width="964" height="964" rx="26" className="board-plate" />
+      {/* 底板纹理（按主题显示其一） */}
+      <g clipPath="url(#plateClip)">
+        <image href={texJade} x="18" y="18" width="964" height="964" preserveAspectRatio="xMidYMid slice" className="board-tex tex-jade" />
+        <image href={texNight} x="18" y="18" width="964" height="964" preserveAspectRatio="xMidYMid slice" className="board-tex tex-night" />
+        <image href={texPaper} x="18" y="18" width="964" height="964" preserveAspectRatio="xMidYMid slice" className="board-tex tex-paper" />
+      </g>
       <rect x="18" y="18" width="964" height="964" rx="26" fill="url(#plateGloss)" />
       <rect x="18" y="18" width="964" height="964" rx="26" className="board-plate-shade" />
 
@@ -222,6 +235,7 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
         const c = geom.cellById[id];
         const eatable = eatTargets.includes(id);
         const isSel = selected === id;
+        const isPick = game.eatPick === id;
         return (
           <g key={`p-${id}`} className={eatable ? 'eatable' : undefined}>
             <Piece
@@ -229,11 +243,17 @@ export function Board({ game, onNode, pieceStyle, effects, onEffectDone, disable
               y={py(c.y)}
               color={p.color}
               role={p.role}
-              style={pieceStyle}
+              style={p.color === 'red' ? redStyle : blueStyle}
               fresh={lastNode === id && game.phase !== 'placing'}
             />
             {isSel && <circle cx={px(c.x)} cy={py(c.y)} r="52" className={`sel-ring ${p.color}`} />}
             {eatable && <circle cx={px(c.x)} cy={py(c.y)} r="50" className="eat-ring" />}
+            {isPick && (
+              <>
+                <circle cx={px(c.x)} cy={py(c.y)} r="56" className="eat-pick-ring" />
+                <circle cx={px(c.x)} cy={py(c.y)} r="56" className="eat-pick-halo" />
+              </>
+            )}
           </g>
         );
       })}
