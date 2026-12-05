@@ -195,10 +195,11 @@ export class Room {
     }
   }
 
-  private broadcastState(effects: unknown[] = [], by: Color | null = null) {
+  private broadcastState(effects: unknown[] = [], by: Color | null = null, mid = '') {
     const payload = {
       t: 'state',
       seq: this.data!.seq,
+      mid,
       game: this.data!.game,
       room: this.publicRoom(),
       effects,
@@ -481,7 +482,7 @@ export class Room {
         this.pushSystem(g.draw ? '和棋' : `${g.winner === 'red' ? '粉方' : '蓝方'}获胜`);
       }
       // 先广播再落盘：避免 DO storage 写入把落子延迟推高
-      this.broadcastState(res.effects, color);
+      this.broadcastState(res.effects, color, String(msg.mid || ''));
       await this.persist();
       if (res.kind === 'select' || res.kind === 'deselect') {
         // 选择只影响本人，附带一个轻量提示

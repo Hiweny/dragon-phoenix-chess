@@ -16,7 +16,7 @@ export interface RoomInfo {
 
 export type ServerMsg =
   | { t: 'init'; you: Color; pid: string; room: RoomInfo; game: SerializedGame; seq: number }
-  | { t: 'state'; seq: number; game: SerializedGame; room: RoomInfo; effects: Effect[]; by: Color | null; you: Color }
+  | { t: 'state'; seq: number; mid?: string; game: SerializedGame; room: RoomInfo; effects: Effect[]; by: Color | null; you: Color }
   | { t: 'chat'; msg: { id: string; from: Color | 'system'; name: string; text: string; ts: number } }
   | { t: 'presence'; room: RoomInfo }
   | { t: 'room'; room: RoomInfo }

@@ -57,7 +57,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
   const roomRef = useRef<RoomInfo | null>(null);
   const pidRef = useRef(getPlayerId());
   const lastSeqRef = useRef(0);
-  const pendingRef = useRef(0);
+  const pendingRef = useRef<Map<string, number>>(new Map());
   /** 成凤吃两颗：本地先选中第一颗（不提交） */
   const pickRef = useRef<string | null>(null);
 
@@ -84,10 +84,10 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
 
   /** 本地先落子（乐观渲染），服务端确认后再对齐 */
   const applyLocal = useCallback(
-    (mv: { type: 'place' | 'move' | 'eat'; node?: string; node2?: string; from?: string; to?: string }): boolean => {
+    (mv: { type: 'place' | 'move' | 'eat'; node?: string; node2?: string; from?: string; to?: string }): string | null => {
       const gg = gameRef.current;
       const r = roomRef.current;
-      if (!gg || !r) return false;
+      if (!gg || !r) return null;
       const g2 = gg.clone();
       let res;
       if (mv.type === 'place') res = g2.placeAt(mv.node!);
@@ -100,17 +100,18 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
       if (!res.ok) {
         sound.play('error');
         toast(res.message || '无效走法');
-        return false;
+        return null;
       }
       g2.selected = null;
       selRef.current = null;
       gameRef.current = g2;
       setGame(g2);
-      pendingRef.current += 1;
+      const mid = 'm' + Math.random().toString(36).slice(2, 9);
+      pendingRef.current.set(mid, Date.now());
       // 吃子的"选中/切换"瞬间缺少音效，这里补上反馈
       if (res.kind === 'select') sound.play('select');
       playEffects(res.effects, r.you);
-      return true;
+      return mid;
     },
     [toast, playEffects],
   );
@@ -126,7 +127,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
         roomRef.current = msg.room;
         selRef.current = null;
         lastSeqRef.current = (msg as any).seq ?? 0;
-        pendingRef.current = 0;
+        pendingRef.current.clear();
         setStage('room');
         setResult(
           msg.room.overInfo
@@ -142,9 +143,13 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
         roomRef.current = msg.room;
         // 乱序旧包直接丢弃
         if (seq < lastSeqRef.current) break;
-        // 该包尚未包含我刚提交的动作 —— 保留本地乐观结果，避免棋子回跳
-        if (pendingRef.current > 0 && seq < lastSeqRef.current + pendingRef.current) break;
-        pendingRef.current = 0;
+        // 超时未确认的动作自动清理，避免永久卡住
+        const nowTs = Date.now();
+        for (const [k, ts] of pendingRef.current) if (nowTs - ts > 5000) pendingRef.current.delete(k);
+        // 服务端已确认我的某个动作
+        if (msg.mid && pendingRef.current.has(msg.mid)) pendingRef.current.delete(msg.mid);
+        // 还有自己的动作在途 → 先不应用权威状态，避免棋子回跳闪烁
+        if (pendingRef.current.size > 0) break;
         lastSeqRef.current = seq;
         if (msg.game.phase !== 'eating') pickRef.current = null;
         const g = gameRef.current || new Game(msg.room.mode);
@@ -188,8 +193,8 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
         sound.play('error');
         toast(msg.message);
         // 本地乐观可能已生效，向服务端取一次权威状态
-        if (pendingRef.current > 0) {
-          pendingRef.current = 0;
+        if (pendingRef.current.size > 0) {
+          pendingRef.current.clear();
           clientRef.current?.send({ t: 'sync' });
         }
         break;
@@ -319,8 +324,9 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
         }
         selRef.current = null;
         gg.selected = null;
-        if (!applyLocal({ type: 'move', from: sel, to: id })) return;
-        clientRef.current?.send({ t: 'move', move: { type: 'move', from: sel, to: id } });
+        const midMove = applyLocal({ type: 'move', from: sel, to: id });
+        if (!midMove) return;
+        clientRef.current?.send({ t: 'move', mid: midMove, move: { type: 'move', from: sel, to: id } });
         return;
       }
       if (gg.phase === 'eating') {
@@ -347,24 +353,28 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
             return;
           }
           pickRef.current = null;
-          if (!applyLocal({ type: 'eat', node: id })) return;
-          clientRef.current?.send({ t: 'move', move: { type: 'eat', node: id } });
+          const midEat = applyLocal({ type: 'eat', node: id });
+          if (!midEat) return;
+          clientRef.current?.send({ t: 'move', mid: midEat, move: { type: 'eat', node: id } });
           return;
         }
         // 已选第一颗：第二颗（或改吃龙子）
         const role = gg.getPieces().find((p) => p.node === id)?.role;
         pickRef.current = null;
         if (role === 'dragon') {
-          if (!applyLocal({ type: 'eat', node: id })) return;
-          clientRef.current?.send({ t: 'move', move: { type: 'eat', node: id } });
+          const midD = applyLocal({ type: 'eat', node: id });
+          if (!midD) return;
+          clientRef.current?.send({ t: 'move', mid: midD, move: { type: 'eat', node: id } });
           return;
         }
-        if (!applyLocal({ type: 'eat', node: pick, node2: id })) return;
-        clientRef.current?.send({ t: 'move', move: { type: 'eat', node: pick, node2: id } });
+        const mid2 = applyLocal({ type: 'eat', node: pick, node2: id });
+        if (!mid2) return;
+        clientRef.current?.send({ t: 'move', mid: mid2, move: { type: 'eat', node: pick, node2: id } });
         return;
       }
-      if (!applyLocal({ type: 'place', node: id })) return;
-      clientRef.current?.send({ t: 'move', move: { type: 'place', node: id } });
+      const midPlace = applyLocal({ type: 'place', node: id });
+      if (!midPlace) return;
+      clientRef.current?.send({ t: 'move', mid: midPlace, move: { type: 'place', node: id } });
     },
     [toast, applyLocal],
   );
