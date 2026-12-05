@@ -1,4 +1,4 @@
-export type ThemeName = 'jade' | 'paper' | 'night';
+export type ThemeName = 'jade' | 'paper' | 'night' | 'mist';
 
 /** 红方可选的棋子样式 */
 export type RedStyle = 'star' | 'sun' | 'apple' | 'gothic' | 'bone';

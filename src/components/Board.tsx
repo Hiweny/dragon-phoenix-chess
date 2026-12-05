@@ -6,6 +6,8 @@ import { Effects, type FxItem } from './Effects';
 import texJade from '../assets/textures/board-jade.webp';
 import texNight from '../assets/textures/board-night.webp';
 import texPaper from '../assets/textures/board-paper.webp';
+import frameDragon from '../assets/fx/frame-dragon.webp';
+import framePhoenix from '../assets/fx/frame-phoenix.webp';
 
 const U = 100;
 const C = 500;
@@ -142,6 +144,13 @@ export function Board({ game, onNode, redStyle, blueStyle, effects, onEffectDone
       </g>
       <rect x="18" y="18" width="964" height="964" rx="26" fill="url(#plateGloss)" />
       <rect x="18" y="18" width="964" height="964" rx="26" className="board-plate-shade" />
+
+      {/* 压暗（让线条跳出来） */}
+      <rect x="18" y="18" width="964" height="964" rx="26" className="board-veil" />
+
+      {/* 边框龙纹 / 凤纹（附着在外框两侧，不进入棋路） */}
+      <image href={frameDragon} x="22" y="180" width="74" height="640" preserveAspectRatio="xMidYMid meet" className="board-frame-art fa-left" />
+      <image href={framePhoenix} x="904" y="180" width="74" height="640" preserveAspectRatio="xMidYMid meet" className="board-frame-art fa-right" />
 
       {/* 外框 */}
       <rect x="40" y="40" width="920" height="920" rx="14" className="board-frame" />

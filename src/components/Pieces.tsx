@@ -6,6 +6,7 @@ import redBone from '../assets/pieces/red-bone.webp';
 import blueOrbit from '../assets/pieces/blue-orbit.webp';
 import blueBurst from '../assets/pieces/blue-burst.webp';
 import blueRose from '../assets/pieces/blue-rose.webp';
+import redSun from '../assets/pieces/red-sun.webp';
 
 export type PieceStyle = string;
 
@@ -19,7 +20,7 @@ export interface StyleMeta {
 /** 红方可选：星芒（四角星）/ 赤日 / 红果 / 葬雪 / 蛇骨 */
 export const RED_STYLES: StyleMeta[] = [
   { key: 'star', name: '星芒', desc: '四角星' },
-  { key: 'sun', name: '赤日', desc: '日轮' },
+  { key: 'sun', name: '祥云日', desc: '祥云旭日', img: redSun },
   { key: 'apple', name: '红果', desc: '平安夜', img: redApple },
   { key: 'gothic', name: '葬雪', desc: '哥特葬仪', img: redGothic },
   { key: 'bone', name: '蛇骨', desc: '骨蛇盘绕', img: redBone },
@@ -38,9 +39,10 @@ export function stylesFor(color: Color): StyleMeta[] {
   return color === 'red' ? RED_STYLES : BLUE_STYLES;
 }
 
-export const PIECE_IMAGES: string[] = [redApple, redGothic, redBone, blueOrbit, blueRose, blueBurst];
+export const PIECE_IMAGES: string[] = [redApple, redGothic, redBone, redSun, blueOrbit, blueRose, blueBurst];
 
 const IMG: Record<string, string> = {
+  sun: redSun,
   apple: redApple,
   gothic: redGothic,
   bone: redBone,
@@ -99,9 +101,10 @@ function sparkle(cx: number, cy: number, r: number) {
 }
 
 /** 弯月路径：外圆 + 内圆（evenodd 挖出月牙） */
+/** 弯月：外圆 r37 挖掉内圆（圆心右移 5.5、r31，严格内含），evenodd 得月牙 */
 const MOON_PATH =
   'M0 -37 A37 37 0 1 0 0 37 A37 37 0 1 0 0 -37 Z ' +
-  'M15 -37 A31 31 0 1 1 15 25 A31 31 0 1 1 15 -37 Z';
+  'M5.5 -31 A31 31 0 1 1 5.5 31 A31 31 0 1 1 5.5 -31 Z';
 
 interface PieceProps {
   x: number;
@@ -191,8 +194,7 @@ export function Piece({ x, y, color, role, style, fresh, ghost }: PieceProps) {
           <>
             <path d={isRed ? STAR4 : STAR8} fill={isRed ? 'url(#gradRed)' : 'url(#gradBlue)'} className="pc-body" />
             <path d={isRed ? STAR4 : STAR8} fill="none" className="pc-rim" />
-            <circle r="12" className="pc-core-dot" />
-            <ellipse cx="-8" cy="-12" rx="9" ry="5" className="pc-hi" />
+            <path d={isRed ? STAR4 : STAR8} fill="none" className="pc-star-inner" />
             {roleMark}
           </>
         )}

@@ -14,6 +14,7 @@ const THEMES: { key: Settings['theme']; name: string; cls: string }[] = [
   { key: 'jade', name: '玄玉', cls: 'sw-jade' },
   { key: 'paper', name: '宣纸', cls: 'sw-paper' },
   { key: 'night', name: '夜澜', cls: 'sw-night' },
+  { key: 'mist', name: '清岚', cls: 'sw-mist' },
 ];
 
 export function SettingsModal({ settings, onChange, onClose }: Props) {

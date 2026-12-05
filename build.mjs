@@ -21,6 +21,7 @@ await build({
     '.jpg': 'file',
     '.svg': 'dataurl',
     '.woff2': 'file',
+    '.mp3': 'file',
   },
   minify: true,
   define: { 'process.env.NODE_ENV': '"production"' },
@@ -59,6 +60,7 @@ const typeMap = (f) => {
   if (f.endsWith('.png')) return 'image/png';
   if (f.endsWith('.ico')) return 'image/x-icon';
   if (f.endsWith('.webp')) return 'image/webp';
+  if (f.endsWith('.mp3')) return 'audio/mpeg';
   return 'application/octet-stream';
 };
 const entries = [];

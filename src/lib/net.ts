@@ -11,6 +11,7 @@ export interface RoomInfo {
   you: Color | null;
   overInfo: { winner: Color | null; reason: string; draw?: boolean } | null;
   chat: { id: string; from: Color | 'system'; name: string; text: string; ts: number }[];
+  styles?: { red?: string | null; blue?: string | null };
 }
 
 export type ServerMsg =

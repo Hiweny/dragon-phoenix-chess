@@ -223,7 +223,7 @@ async function run() {
 
   {
     const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'theme');
-    for (const t of ['paper', 'night']) {
+    for (const t of ['paper', 'night', 'mist']) {
       await page.evaluate((theme) => {
         document.documentElement.dataset.theme = theme;
       }, t);
@@ -329,6 +329,36 @@ async function run() {
       log('B 端未读红点:', await pageB.locator('.badge').count(), 'B 端消息数:', await pageB.locator('.msg').count());
       await shot(pageA, '16-online-game');
       await shot(pageB, '17-online-mobile');
+
+      // 棋子样式同步：A（红）改红方棋子，B 端应同步
+      try {
+        await pageA.locator('[aria-label="外观"]').click();
+        await pageA.waitForTimeout(400);
+        await pageA.locator('.style-grid.red .style-opt').nth(2).click();
+        await pageA.waitForTimeout(600);
+        await pageA.locator('.modal-actions .btn-primary').last().click();
+        await pageB.waitForTimeout(1600);
+        log('A 端红子 class:', await pageA.locator('.piece-red').first().getAttribute('class'));
+        log('B 端红子 class:', await pageB.locator('.piece-red').first().getAttribute('class'));
+        await shot(pageB, '17b-style-sync');
+      } catch (e) {
+        log('样式同步测试异常:', String(e).slice(0, 80));
+      }
+
+      // 认输：A 认输，A 应显示「你输了」，B 应显示「你赢了」
+      try {
+        await pageA.getByText('认输').first().click();
+        await pageA.waitForTimeout(300);
+        await pageA.getByText('确认认输').click();
+        await pageA.waitForTimeout(1500);
+        const aTxt = await pageA.locator('.r-title').first().innerText().catch(() => '');
+        const bTxt = await pageB.locator('.r-title').first().innerText().catch(() => '');
+        log('认输后 A 端:', aTxt, '| B 端:', bTxt);
+        await shot(pageA, '16b-resign-a');
+        await shot(pageB, '16c-resign-b');
+      } catch (e) {
+        log('认输测试异常:', String(e).slice(0, 80));
+      }
       await ctxB.close();
     }
     await ctxA.close();

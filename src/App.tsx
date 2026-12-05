@@ -75,16 +75,18 @@ export default function App() {
     sound.setVolume(settings.volume);
   }, [settings.sound, settings.volume]);
 
-  // 空闲时预加载特效贴图，避免首次成龙/成凤时有延迟
+  // 只有进入对局后才预加载贴图，首页保持轻量
   useEffect(() => {
+    if (route.name === 'home') return;
+    sound.preload();
     const t = setTimeout(() => {
       for (const u of [dragonUrl, phoenixUrl, ...PIECE_IMAGES]) {
         const img = new Image();
         img.src = u;
       }
-    }, 1400);
+    }, 600);
     return () => clearTimeout(t);
-  }, []);
+  }, [route.name]);
 
   const start = useCallback(
     (name: 'local' | 'ai' | 'online', mode: Mode) => {

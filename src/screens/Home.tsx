@@ -4,6 +4,7 @@ import type { Settings } from '../lib/store';
 import { sound } from '../lib/sound';
 import dragonArt from '../assets/fx/home-dragon.webp';
 import phoenixArt from '../assets/fx/home-phoenix.webp';
+import heroLogo from '../assets/fx/hero-logo.webp';
 
 interface HomeProps {
   settings: Settings;
@@ -71,7 +72,7 @@ export function Home({ settings, onStart, onRules, onSettings }: HomeProps) {
 
       <div className="hero">
         <div className="hero-seal" aria-hidden>
-          <span>弈</span>
+          <img src={heroLogo} alt="" />
         </div>
         <h1 className="hero-title">
           <span>龙</span>

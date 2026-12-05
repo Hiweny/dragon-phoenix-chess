@@ -65,6 +65,32 @@
   --scrim: rgba(245, 239, 227, .8);
 }
 
+/* 清岚：雾白 + 青灰（清淡朴素） */
+:root[data-theme="mist"] {
+  --bg-0: #e9eeec;
+  --bg-1: #f4f7f5;
+  --bg-2: #dfe7e3;
+  --panel: rgba(255, 255, 255, .76);
+  --panel-solid: #fbfdfc;
+  --panel-line: rgba(92, 122, 110, .22);
+  --ink: #2b3330;
+  --ink-2: #5c6a65;
+  --ink-3: #8b9a94;
+  --gold: #75907f;
+  --gold-soft: #9dbbac;
+  --red: #b8594f;
+  --red-deep: #8c3c34;
+  --blue: #4a7392;
+  --blue-deep: #33566f;
+  --board-bg: #f2f6f4;
+  --board-line: #557a6b;
+  --board-line-soft: rgba(85, 122, 107, .42);
+  --board-dot: rgba(85, 122, 107, .5);
+  --shadow: 0 18px 44px rgba(58, 84, 72, .14);
+  --glow: rgba(117, 144, 127, .28);
+  --scrim: rgba(238, 243, 241, .82);
+}
+
 /* 夜澜：深蓝 + 银青 */
 :root[data-theme="night"] {
   --bg-0: #05080f;
@@ -92,6 +118,10 @@
 }
 
 html, body, #root { height: 100%; }
+
+/* 禁止整页左右滑动（移动端） */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+#root { overflow-x: clip; }
 
 body {
   margin: 0;

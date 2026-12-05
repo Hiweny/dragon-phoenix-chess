@@ -27,6 +27,11 @@
 
 /* 底板 */
 .board-plate { fill: var(--board-bg); }
+.board-veil { fill: rgba(6, 12, 11, .26); pointer-events: none; }
+:root[data-theme="paper"] .board-veil { fill: rgba(255, 252, 244, .34); }
+:root[data-theme="mist"] .board-veil { fill: rgba(255, 255, 255, .38); }
+.board-frame-art { opacity: .42; pointer-events: none; }
+:root[data-theme="paper"] .board-frame-art { opacity: .3; }
 .board-plate-shade {
   fill: none;
   stroke: rgba(0, 0, 0, .35);
@@ -65,11 +70,14 @@
 .board-line {
   fill: none;
   stroke: var(--board-line);
-  stroke-width: 3;
+  stroke-width: 3.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: .72;
+  opacity: .95;
+  filter: drop-shadow(0 0 1.2px rgba(0, 0, 0, .85));
 }
+:root[data-theme="paper"] .board-line,
+:root[data-theme="mist"] .board-line { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .9)); }
 .board-line-diag { opacity: .45; stroke-dasharray: 7 5; }
 
 /* 节点 */
@@ -193,6 +201,13 @@
 .piece .pc-shadow { fill: url(#softShadow); }
 .piece .pc-body { stroke: rgba(0, 0, 0, .35); stroke-width: 1; }
 .piece .pc-rim { stroke: rgba(255, 255, 255, .18); stroke-width: 1.6; }
+.piece .pc-star-inner {
+  transform: scale(.62);
+  transform-box: fill-box;
+  transform-origin: center;
+  stroke: rgba(255, 255, 255, .22);
+  stroke-width: 1.2;
+}
 .piece .pc-hi { fill: rgba(255, 255, 255, .3); }
 .piece .pc-hi-line { stroke: rgba(255, 255, 255, .4); stroke-width: 2.4; stroke-linecap: round; filter: blur(1px); }
 .piece .pc-glow { fill: rgba(255, 255, 255, .08); }
@@ -495,6 +510,6 @@
 
 /* ============ 棋盘底板纹理（按主题切换） ============ */
 .board-tex { opacity: 0; transition: opacity .5s var(--ease); }
-:root[data-theme="jade"] .board-tex.tex-jade { opacity: .5; }
-:root[data-theme="night"] .board-tex.tex-night { opacity: .46; }
-:root[data-theme="paper"] .board-tex.tex-paper { opacity: .32; }
+:root[data-theme="jade"] .board-tex.tex-jade { opacity: .2; }
+:root[data-theme="night"] .board-tex.tex-night { opacity: .18; }
+:root[data-theme="paper"] .board-tex.tex-paper { opacity: .5; }

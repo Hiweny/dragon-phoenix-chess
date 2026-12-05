@@ -78,6 +78,8 @@ interface RoomData {
   rematch: { red?: boolean; blue?: boolean };
   seq: number;
   overInfo?: { winner: Color | null; reason: string; draw?: boolean } | null;
+  /** 双方各自选择的棋子样式（key 来自客户端允许列表） */
+  styles?: { red?: string | null; blue?: string | null };
 }
 
 const MAX_CHAT = 60;
@@ -128,6 +130,7 @@ export class Room {
       rematch: {},
       seq: 0,
       overInfo: null,
+      styles: { red: null, blue: null },
     };
     await this.persist();
     return this.data;
@@ -165,6 +168,7 @@ export class Room {
       you: you ?? null,
       overInfo: d.overInfo ?? null,
       chat: d.chat,
+      styles: d.styles || { red: null, blue: null },
     };
   }
 
@@ -173,6 +177,14 @@ export class Room {
       ws.send(JSON.stringify(obj));
     } catch {
       /* ignore */
+    }
+  }
+
+  /** 房间信息必须按每个 ws 自己的颜色发送（否则 you 会变成 null） */
+  private broadcastRoom(kind: 'room' | 'presence') {
+    for (const ws of this.state.getWebSockets()) {
+      const you = this.colorOf(ws);
+      this.send(ws, { t: kind, room: this.publicRoom(you ?? undefined) });
     }
   }
 
@@ -328,6 +340,20 @@ export class Room {
       return;
     }
 
+    if (msg.t === 'style') {
+      const okStyles: Record<Color, string[]> = {
+        red: ['star', 'sun', 'apple', 'gothic', 'bone'],
+        blue: ['star', 'moon', 'orbit', 'rose', 'burst'],
+      };
+      const key = String(msg.style || '');
+      if (!okStyles[color].includes(key)) return;
+      if (!this.data!.styles) this.data!.styles = { red: null, blue: null };
+      this.data!.styles[color] = key;
+      this.broadcastRoom('presence');
+      await this.persist();
+      return;
+    }
+
     if (msg.t === 'chat') {
       const text = String(msg.text || '').trim().slice(0, 200);
       if (!text) return;
@@ -356,7 +382,7 @@ export class Room {
       this.pushSystem(`${this.data!.players[color]?.name || '对手'} 认输`);
       await this.persist();
       this.broadcastState([{ type: 'win', color: other(color), text: '认输' }], color);
-      this.broadcast({ t: 'room', room: this.publicRoom() });
+      this.broadcastRoom('room');
       return;
     }
 
@@ -482,7 +508,7 @@ export class Room {
     if (!stillOnline && this.data.players[color]?.id === att.pid) {
       this.data.players[color]!.online = false;
       await this.persist();
-      this.broadcast({ t: 'presence', room: this.publicRoom() });
+      this.broadcastRoom('presence');
     }
   }
 

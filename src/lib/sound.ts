@@ -3,6 +3,14 @@
  * 设计目标：木质棋子落在木盘 / 玉盘上的真实清脆感，而不是电子音。
  */
 
+import dragonRoarUrl from '../assets/audio/dragon-roar.mp3';
+import phoenixCryUrl from '../assets/audio/phoenix-cry.mp3';
+
+const SAMPLES: Partial<Record<SoundName, string>> = {
+  dragon: dragonRoarUrl,
+  phoenix: phoenixCryUrl,
+};
+
 export type SoundName =
   | 'place'
   | 'placeOpp'
@@ -147,8 +155,45 @@ class SoundEngine {
     src.stop(t + dur + 0.05);
   }
 
+  private samples: Partial<Record<SoundName, HTMLAudioElement>> = {};
+
+  /** 真实音效（龙吟/凤鸣）优先，失败再回退合成 */
+  private playSample(name: SoundName): boolean {
+    const url = SAMPLES[name];
+    if (!url) return false;
+    try {
+      let el = this.samples[name];
+      if (!el) {
+        el = new Audio(url);
+        el.preload = 'auto';
+        this.samples[name] = el;
+      }
+      el.volume = Math.min(1, this.volume);
+      el.currentTime = 0;
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(() => undefined);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** 进入对局前后预载音频 */
+  preload() {
+    for (const url of Object.values(SAMPLES)) {
+      if (!url) continue;
+      try {
+        const a = new Audio(url);
+        a.preload = 'auto';
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
   play(name: SoundName) {
     if (!this.enabled) return;
+    if (this.playSample(name)) return;
     if (!this.ctx) this.init();
     if (!this.ctx) return;
     if (this.ctx.state === 'suspended') void this.ctx.resume();

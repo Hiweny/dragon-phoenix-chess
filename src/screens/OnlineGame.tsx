@@ -261,7 +261,16 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
     }
   }, [connect]);
 
+  const styleSentRef = useRef(false);
+  useEffect(() => {
+    if (stage !== 'room' || !room?.you || styleSentRef.current) return;
+    styleSentRef.current = true;
+    const mine = room.you === 'red' ? settings.redPiece : settings.bluePiece;
+    clientRef.current?.send({ t: 'style', style: mine });
+  }, [stage, room?.you, settings.redPiece, settings.bluePiece]);
+
   const you = room?.you ?? null;
+  const myPieceStyle = you === 'red' ? room?.styles?.red || settings.redPiece : room?.styles?.blue || settings.bluePiece;
   const g = game;
   const myTurn = !!(g && you && g.current === you && g.phase !== 'gameover');
 
@@ -588,8 +597,8 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
             <Board
               game={g}
               onNode={handleNode}
-              redStyle={settings.redPiece}
-              blueStyle={settings.bluePiece}
+              redStyle={room.styles?.red || settings.redPiece}
+              blueStyle={room.styles?.blue || settings.bluePiece}
               eatPickOverride={pickRef.current}
               effects={fx}
               onEffectDone={(id) => setFx((prev) => prev.filter((x) => x.id !== id))}
@@ -698,6 +707,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
                   ['jade', '玄玉', 'sw-jade'],
                   ['paper', '宣纸', 'sw-paper'],
                   ['night', '夜澜', 'sw-night'],
+                  ['mist', '清岚', 'sw-mist'],
                 ] as const).map(([k, n, c]) => (
                   <button
                     key={k}
@@ -715,13 +725,17 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }:
             </div>
             <div className="field">
               <label>
-                红方棋子 <span className="lbl-hint">仅改变本机显示</span>
+                {you === 'red' ? '红方' : '蓝方'}棋子 <span className="lbl-hint">双方同步显示</span>
               </label>
-              <StylePicker color="red" value={settings.redPiece} onPick={(k) => onUpdate({ redPiece: k as Settings['redPiece'] })} />
-            </div>
-            <div className="field">
-              <label>蓝方棋子</label>
-              <StylePicker color="blue" value={settings.bluePiece} onPick={(k) => onUpdate({ bluePiece: k as Settings['bluePiece'] })} />
+              <StylePicker
+                color={you === 'red' ? 'red' : 'blue'}
+                value={myPieceStyle}
+                onPick={(k) => {
+                  if (you === 'red') onUpdate({ redPiece: k as Settings['redPiece'] });
+                  else onUpdate({ bluePiece: k as Settings['bluePiece'] });
+                  clientRef.current?.send({ t: 'style', style: k });
+                }}
+              />
             </div>
             <div className="modal-actions">
               <button className="btn btn-primary" onClick={() => setLook(false)}>
