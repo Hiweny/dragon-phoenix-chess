@@ -141,6 +141,7 @@ export default function App() {
             toast={toast}
             onExit={() => setRoute({ name: 'home' })}
             onUpdate={update}
+            onRules={() => setShowRules(true)}
           />
         )}
       </div>

@@ -188,9 +188,14 @@ async function run() {
 
   // ---- 成凤特效 + 吃两颗的选中反馈 ----
   {
-    const { ctx, page } = await openPage(browser, { viewport: { width: 1280, height: 900 } }, 'phoenix4');
-    await page.locator('.btn-primary').first().click();
-    await page.waitForTimeout(700);
+    const ctx = await browser.newContext({ locale: 'zh-CN', deviceScaleFactor: 1.5, viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push('[phoenix4] pageerror: ' + e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push('[phoenix4] console: ' + m.text());
+    });
+    await page.goto(`${base}/?dev=phoenix4`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForTimeout(900);
     await clickNode(page, 0, 4); // 四子成凤
     await page.waitForTimeout(220);
     log('成凤 fx:', await page.locator('.fx-phoenix').count(), '状态:', await page.locator('.status-bar').innerText());

@@ -19,11 +19,12 @@ interface Props {
   toast: (s: string) => void;
   onExit: () => void;
   onUpdate: (patch: Partial<Settings>) => void;
+  onRules: () => void;
 }
 
 type Stage = 'lobby' | 'connecting' | 'room';
 
-export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
+export function OnlineGame({ mode, settings, toast, onExit, onUpdate, onRules }: Props) {
   const [stage, setStage] = useState<Stage>('lobby');
   const [name, setName] = useState(settings.playerName || '');
   const [joinCode, setJoinCode] = useState('');
@@ -44,7 +45,7 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
   /** 合并本地乐观聊天（tmp_ 前缀）与服务端房间状态 */
   const mergeRoom = useCallback((prev: RoomInfo | null, next: RoomInfo): RoomInfo => {
     if (!prev) return next;
-    const tmps = prev.chat.filter((c) => c.id.startsWith('tmp_'));
+    const tmps = prev.chat.filter((c) => c.id.startsWith('tmp_') && Date.now() - c.ts < 30000);
     if (!tmps.length) return next;
     const keep = tmps.filter((t) => !next.chat.some((c) => c.text === t.text && c.from === t.from));
     return keep.length ? { ...next, chat: [...next.chat, ...keep] } : next;
@@ -635,6 +636,9 @@ export function OnlineGame({ mode, settings, toast, onExit, onUpdate }: Props) {
                 放弃吃子
               </button>
             )}
+            <button className="btn btn-sm" onClick={onRules}>
+              棋规
+            </button>
             {room.status === 'over' ? (
               <button className="btn btn-sm btn-primary" onClick={rematch}>
                 <RefreshCw size={14} /> 再来一局
