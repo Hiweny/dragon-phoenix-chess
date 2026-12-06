@@ -173,6 +173,64 @@ function fmtNodes(ids: string[], geom: Geometry): string {
   return ids.map((id) => `${id}(${nodeName(id, geom)})`).join(' ');
 }
 
+/** 参考点（只给候选与理由，最终由 AI 自己决定） */
+function suggestions(g: Game, me: Color, limit = 4): string {
+  const geom = getGeometry(g.mode);
+  const opp = other(me);
+  const cp = criticalPoints(g, me);
+  const mineSet = new Set(cp.mineWin.map(([n]) => n));
+  const oppSet = new Set(cp.oppWin.map(([n]) => n));
+  const rows: { text: string; score: number }[] = [];
+
+  if (g.phase === 'placing') {
+    const empty = geom.nodes.filter((n) => !g.board.get(n));
+    for (const n of empty) {
+      let score = formationScore(g, me, n);
+      let why = '';
+      if (mineSet.has(n)) {
+        score += 1000;
+        why = '你落这里立刻成线，可以吃子';
+      } else if (oppSet.has(n)) {
+        score += 900;
+        why = '对手落这里会成线，必须封堵';
+      } else if (score >= 40) why = '能扩张你的线';
+      else if (score >= 18) why = '加强阵型';
+      rows.push({ text: `${n}${why ? ' —— ' + why : ''}`, score });
+    }
+  } else if (g.phase === 'moving') {
+    for (const n of geom.nodes) {
+      if (g.board.get(n) !== me) continue;
+      for (const t of (geom.adj[n] || []).filter((x) => !g.board.get(x))) {
+        const before = g.board.get(n);
+        g.board.set(n, null);
+        const sc = formationScore(g, me, t);
+        g.board.set(n, before ?? null);
+        let score = sc;
+        let why = '';
+        if (mineSet.has(t)) {
+          score += 1000;
+          why = '走到这里立刻成线';
+        } else if (oppSet.has(t)) {
+          score += 900;
+          why = '占住这里可以挡住对手';
+        } else if (sc >= 40) why = '能让你的线更接近成形';
+        rows.push({ text: `${n} → ${t}${why ? ' —— ' + why : ''}`, score });
+      }
+    }
+  }
+  if (!rows.length) return '';
+  rows.sort((a, b) => b.score - a.score);
+  const seen = new Set<string>();
+  const picked: string[] = [];
+  for (const r of rows) {
+    if (seen.has(r.text)) continue;
+    seen.add(r.text);
+    picked.push(r.text);
+    if (picked.length >= limit) break;
+  }
+  return `\n【参考点（给你算过的候选，最终由你决定）】\n${picked.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n`;
+}
+
 /** 一眼能看到的战术要点，放在 prompt 最前面 */
 export function tacticalBrief(g: Game, me: Color): string {
   const geom = getGeometry(g.mode);
@@ -522,15 +580,26 @@ export async function freeComplete(
   const ctype = res.headers.get('content-type') || '';
   if (!ctype.includes('event-stream') && !ctype.includes('text/plain')) {
     const t = await res.text();
-    return stripAd(t);
+    return stripAd(t.slice(0, 20000));
   }
   if (!res.body) return '';
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let raw = '';
+  let total = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
+    total += value?.byteLength || 0;
+    // 防御：异常接口可能回吐巨量内容，直接截断
+    if (total > 400000) {
+      try {
+        await reader.cancel();
+      } catch {
+        /* ignore */
+      }
+      break;
+    }
     raw += dec.decode(value, { stream: true });
     onDelta?.(stripAd(raw));
   }
@@ -804,7 +873,8 @@ ${this.historyText()}
 ${describeGame(g, this.color)}
 
 ## 可选动作
-${actionSpec(g, this.color)}`;
+${actionSpec(g, this.color)}
+${suggestions(g, this.color)}`;
 
     if (profile) {
       const shot = profile.vision ? boardToPng(g, this.color) : null;
