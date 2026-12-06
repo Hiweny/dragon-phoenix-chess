@@ -147,8 +147,12 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
         let res: ActionSink | null = null;
         try {
           const snap = g.clone();
-          const { move } = await brainRef.current!.decide(snap);
-          res = applyAIMove(g, move);
+          const dec = await brainRef.current!.decide(snap);
+          res = applyAIMove(g, dec.move);
+          if (res && dec.move.action === 'resign') {
+            const line = (dec.said && dec.said.trim()) || '这局我认输，你赢了。';
+            setMessages((m) => [...m, { id: `r${Date.now()}`, role: 'other', text: line }]);
+          }
         } catch {
           res = null;
         }

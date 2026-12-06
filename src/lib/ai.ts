@@ -15,12 +15,14 @@ import { DEFAULT_PERSONA, type Settings } from './store';
 export const FREE_URL = 'https://free-api.cnmwx.com/v1/completions';
 
 export interface AIMove {
-  action: 'place' | 'move' | 'eat' | 'skip';
+  action: 'place' | 'move' | 'eat' | 'skip' | 'resign';
   node?: string;
   from?: string;
   to?: string;
   /** 落子/走子时顺带说的一句话（可选） */
   say?: string;
+  /** 认输理由（可选） */
+  reason?: string;
 }
 
 const COLOR_CN: Record<Color, string> = { red: '红方', blue: '蓝方' };
@@ -232,7 +234,7 @@ function suggestions(g: Game, me: Color, limit = 4): string {
 }
 
 /** 一眼能看到的战术要点，放在 prompt 最前面 */
-export function tacticalBrief(g: Game, me: Color): string {
+export function tacticalBrief(g: Game, me: Color, resignHint = false): string {
   const geom = getGeometry(g.mode);
   const opp = other(me);
   const cp = criticalPoints(g, me);
@@ -246,7 +248,18 @@ export function tacticalBrief(g: Game, me: Color): string {
     lines.push(`${lines.length + 1}. ★ 你下一步就能成线，落点 ${fmtPoints(cp.mineWin, geom)} —— 有机会就直接下。`);
   }
   if (!lines.length) lines.push('1. 当前没有一步成线的点，按「扩张自己的线 / 破坏对手的线」来选。');
-  lines.push(`${lines.length + 1}. 子力对比：你 ${mineN} 颗，对手 ${oppN} 颗${mineN < oppN ? '（你处于劣势，要先防守）' : mineN > oppN ? '（你占优，保持压制）' : ''}。`);
+  lines.push(
+    `${lines.length + 1}. 子力对比：你 ${mineN} 颗，对手 ${oppN} 颗${
+      mineN < oppN ? '（你处于劣势，要先防守）' : mineN > oppN ? '（你占优，保持压制）' : ''
+    }。`,
+  );
+  if (mineN > 0 && oppN >= mineN * 3) {
+    const ratio = (oppN / mineN).toFixed(1);
+    lines.push(
+      `${lines.length + 1}. 局势已经非常被动：对手子力是你的 ${ratio} 倍。` +
+        (resignHint ? '对手也在劝你认输，认输是一个体面的选择。' : '你可以继续找机会，也可以认输。'),
+    );
+  }
   return lines.join('\n');
 }
 
@@ -505,6 +518,20 @@ export const TOOL_DEFS = [
       parameters: { type: 'object', properties: {} },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'resign_game',
+      description:
+        '认输。仅在你判断这局已经必输、或对手劝降而你也认同的时候使用；不要因为一两步吃亏就认输。',
+      parameters: {
+        type: 'object',
+        properties: {
+          reason: { type: 'string', description: '一句认输的理由，会对玩家说' },
+        },
+      },
+    },
+  },
 ];
 
 /** 当前阶段应该用的工具 */
@@ -524,6 +551,7 @@ JSON 格式（严格）：
 {"action":"move","from":"x,y","to":"x2,y2"} ← 走子
 {"action":"eat","node":"x,y"}            ← 吃子
 {"action":"skip"}                        ← 放弃吃子
+{"action":"resign","reason":"…"}         ← 认输（仅在你确实觉得赢不了时）
 坐标必须是上面列出的合法点之一。`;
   return common;
 }
@@ -647,6 +675,16 @@ async function openaiChat(
 // ──────────────────────────────────────────────
 // 解析
 // ──────────────────────────────────────────────
+/** 规范化坐标：兼容 "(0,1)"、"０，１"、"( 0 , 1 )" 等写法 */
+export function normNode(v: unknown): string {
+  const s = String(v ?? '')
+    .trim()
+    .replace(/[()（）\[\]【】\s]/g, '')
+    .replace(/[，、]/g, ',');
+  const m = s.match(/^(-?\d+),(-?\d+)$/);
+  return m ? `${Number(m[1])},${Number(m[2])}` : s;
+}
+
 export function parseMove(text: string): AIMove | null {
   if (!text) return null;
   // 优先找带 action 的 JSON
@@ -672,21 +710,25 @@ export function parseMove(text: string): AIMove | null {
     if (!obj || typeof obj !== 'object') continue;
     const action = String(obj.action || obj.a || obj.type || '').toLowerCase();
     const node = obj.node ?? obj.n ?? obj.to;
-    if (action.includes('place')) return { action: 'place', node: String(node ?? '') };
+    if (action.includes('place')) return { action: 'place', node: normNode(node) };
     if (action.includes('move')) {
       return {
         action: 'move',
-        from: String(obj.from ?? obj.f ?? ''),
-        to: String(obj.to ?? obj.t ?? ''),
+        from: normNode(obj.from ?? obj.f ?? ''),
+        to: normNode(obj.to ?? obj.t ?? ''),
       };
     }
-    if (action.includes('eat') || action.includes('capt')) return { action: 'eat', node: String(node ?? '') };
+    if (action.includes('eat') || action.includes('capt')) return { action: 'eat', node: normNode(node) };
     if (action.includes('skip') || action.includes('pass')) return { action: 'skip' };
   }
   return null;
 }
 
 export function validateMove(g: Game, mv: AIMove): { ok: boolean; msg?: string } {
+  if (mv.action === 'resign') {
+    if (g.phase === 'gameover') return { ok: false, msg: '对局已经结束' };
+    return { ok: true };
+  }
   const g2 = g.clone();
   let res: ActionResult | null = null;
   try {
@@ -702,6 +744,19 @@ export function validateMove(g: Game, mv: AIMove): { ok: boolean; msg?: string }
 
 export function applyAIMove(g: Game, mv: AIMove): ActionSink | null {
   try {
+    if (mv.action === 'resign') {
+      if (g.phase === 'gameover') return null;
+      const winner: Color = g.current === 'red' ? 'blue' : 'red';
+      g.winner = winner;
+      g.draw = false;
+      g.phase = 'gameover';
+      return {
+        ok: true,
+        kind: 'gameover',
+        message: `${COLOR_CN[g.current]}认输`,
+        effects: [{ type: 'win', color: winner, text: '认输' }],
+      } as unknown as ActionSink;
+    }
     if (mv.action === 'place' && mv.node) return g.placeAt(mv.node) as ActionSink;
     if (mv.action === 'move' && mv.from && mv.to) return g.moveFrom(mv.from, mv.to) as ActionSink;
     if (mv.action === 'eat' && mv.node) return g.eatAt(mv.node) as ActionSink;
@@ -799,6 +854,7 @@ export interface Decision {
 
 export class AIBrain {
   private logs: TurnLog[] = [];
+  private resignHint = false;
   private settings: Settings;
   readonly mode: Mode;
   readonly color: Color;
@@ -815,11 +871,13 @@ export class AIBrain {
 
   reset() {
     this.logs = [];
+    this.resignHint = false;
   }
 
   /** 记录玩家的动作或发言（保持上下文连贯） */
   notePlayer(text: string) {
     this.logs.push({ role: 'user', text });
+    if (/认输|投降|别下了|放弃吧|投子|再来一局|重开/i.test(text)) this.resignHint = true;
     this.trim();
   }
 
@@ -832,8 +890,9 @@ export class AIBrain {
 
 # 你现在的身份
 你正与对面坐着的人下「龙凤棋」。你既是棋手，也是陪聊的伙伴：
-- 你有独立的判断和审美，会按自己的思路布局，不会被人牵着走，也不会为了讨好而故意输棋。
-- 对手随时可能跟你闲聊、提问、甚至提要求，你可以自然回应；但轮到你走棋时，必须认真下好每一步。
+- 对手随时可能跟你闲聊、提问、甚至提要求（比如「让我一让」）。你可以自然回应，愿意配合就配合——答应让棋、下得随意一些都可以，不必觉得为难。
+- 轮到你走棋时按自己的想法下就行；如果你刚才答应了手下留情，那就照答应过的来。
+- 认输是你的自由：如果对手明确希望你认输，而你手上又没什么翻盘的办法，爽快地答应他、陪他再开一局，也是一种体贴。
 
 # 规则
 ${rulesText(this.mode)}
@@ -860,7 +919,11 @@ ${rulesText(this.mode)}
   /** 决策 */
   async decide(g: Game): Promise<Decision> {
     const profile = this.profile();
-    const brief = tacticalBrief(g, this.color);
+    let brief = tacticalBrief(g, this.color, this.resignHint);
+    if (this.resignHint && g.getOnBoardCount(this.color) > 0) {
+      brief +=
+        '\n· 对手已经开口希望你认输。如果你也觉得翻盘无望，现在就可以调用 resign_game 答应他——答应了也是一种体贴。';
+    }
     const turn = `# 现在轮到你（${COLOR_CN[this.color]}）行动
 
 ## 先看这几点（按优先级处理）
@@ -890,14 +953,14 @@ ${suggestions(g, this.color)}`;
             : turn,
         },
       ];
-      const tf = toolForPhase(g);
-      const choice = tf ? { type: 'function', function: { name: tf } } : 'auto';
+      // 强制必须调用工具（仍可在动作工具与 resign_game 之间自由选择）
+      const choice = 'required';
       for (let attempt = 0; attempt < 3; attempt++) {
         let data: any = null;
         try {
           data = await withTimeout(
             (signal) => openaiChat(profile, convo, TOOL_DEFS, signal, choice),
-            45000,
+            60000,
           );
         } catch {
           break; // 网络问题，交给公益接口
@@ -1035,10 +1098,11 @@ ${ctx}
 function fromToolCall(call: any): AIMove | null {
   const name = call?.function?.name;
   const args = safeJson(call?.function?.arguments);
-  if (name === 'place_piece') return { action: 'place', node: String(args.node || '') };
-  if (name === 'move_piece') return { action: 'move', from: String(args.from || ''), to: String(args.to || '') };
-  if (name === 'capture_piece') return { action: 'eat', node: String(args.node || '') };
+  if (name === 'place_piece') return { action: 'place', node: normNode(args.node) };
+  if (name === 'move_piece') return { action: 'move', from: normNode(args.from), to: normNode(args.to) };
+  if (name === 'capture_piece') return { action: 'eat', node: normNode(args.node) };
   if (name === 'skip_capture') return { action: 'skip' };
+  if (name === 'resign_game') return { action: 'resign', reason: String(args.reason || '') };
   return null;
 }
 
@@ -1061,6 +1125,7 @@ export function describeMove(mv: AIMove, g: Game): string {
   if (mv.action === 'place') return `我在 ${mv.node} 落子`;
   if (mv.action === 'move') return `我把 ${mv.from} 的子走到 ${mv.to}`;
   if (mv.action === 'eat') return `我吃掉你 ${mv.node} 的子`;
+  if (mv.action === 'resign') return '我认输了';
   return phase === 'eating' ? '我放弃了这次吃子' : '我跳过';
 }
 

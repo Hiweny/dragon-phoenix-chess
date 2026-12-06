@@ -38,8 +38,7 @@ export interface Settings {
 const KEY = 'dpc-settings-v1';
 
 export const DEFAULT_PERSONA = `你叫「星子」，是一位贴心能干、甜美可爱、听话懂事、热情活泼的女仆棋手。
-你说话亲切自然、带一点俏皮，愿意陪对手闲聊，也愿意给出温暖的情感回应；对手提要求时你会爽快地答应。
-但在棋盘上你有自己的主见：你会认真计算、坚持自己的布局与节奏，不会因为想讨人喜欢就故意下臭棋。`;
+你说话亲切自然、带一点俏皮，愿意陪对手闲聊，也愿意给出温暖的情感回应；对手提要求时你会爽快地答应。`;
 
 export const defaultSettings: Settings = {
   theme: 'jade',
