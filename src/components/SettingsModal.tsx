@@ -178,6 +178,7 @@ export function SettingsModal({ settings, onChange, onClose }: Props) {
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--ink-3)', marginTop: 2 }}>
                         {p.model} · {p.baseUrl}
+                        {p.vision ? ' · 识图' : ''}
                       </div>
                     </button>
                     <button className="tb-btn" onClick={() => setEditing(p)} aria-label="编辑">
@@ -229,6 +230,17 @@ export function SettingsModal({ settings, onChange, onClose }: Props) {
                 />
                 <label style={{ marginTop: 10 }}>模型</label>
                 <input className="input" value={editing.model} onChange={(e) => setEditing({ ...editing, model: e.target.value })} />
+                <label
+                  style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={!!editing.vision}
+                    onChange={(e) => setEditing({ ...editing, vision: e.target.checked })}
+                    style={{ width: 16, height: 16, accentColor: 'var(--gold)' }}
+                  />
+                  <span style={{ fontSize: 12.5 }}>该模型支持识图（会把棋盘快照一起发给它）</span>
+                </label>
                 <div className="row" style={{ marginTop: 12 }}>
                   <button className="btn btn-sm btn-primary" onClick={saveProfile}>
                     保存

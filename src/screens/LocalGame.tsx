@@ -4,7 +4,7 @@ import { Board } from '../components/Board';
 import { ChatBox, type ChatMsg } from '../components/ChatBox';
 import type { Settings } from '../lib/store';
 import { sound } from '../lib/sound';
-import { aiChat, applyAIMove, checkWeakCommand, decideMove, fallbackMove } from '../lib/ai';
+import { AIBrain, applyAIMove, describeMove, fallbackMove } from '../lib/ai';
 import type { FxItem } from '../components/Effects';
 import { X, RotateCcw, MessageSquare, Volume2, VolumeX, Flag, Settings as SettingsIcon, Loader2 } from '../components/icons';
 import { HandDots } from '../components/HandDots';
@@ -57,7 +57,6 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const [weak, setWeak] = useState(false);
   const [result, setResult] = useState<{ winner: Color | null; draw: boolean } | null>(null);
   const [muted, setMuted] = useState(!settings.sound);
   const [confirmResign, setConfirmResign] = useState(false);
@@ -66,6 +65,11 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
 
   const myColor: Color = 'red';
   const aiColor: Color = 'blue';
+  const brainRef = useRef<AIBrain | null>(null);
+  if (!brainRef.current || brainRef.current.mode !== mode) {
+    brainRef.current = new AIBrain(mode, aiColor, settings);
+  }
+  brainRef.current.setSettings(settings);
   const aiBusy = useRef(false);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -139,16 +143,20 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
         const g = gameRef.current;
         if (g.phase === 'gameover' || g.current === myColor) break;
         setThinking(true);
-        await sleep(420 + Math.random() * 380);
-        const snap = g.clone();
+        await sleep(360 + Math.random() * 320);
         let res: ActionSink | null = null;
         try {
-          const { move } = await decideMove(snap, aiColor, settingsRef.current, { weak });
+          const snap = g.clone();
+          const { move } = await brainRef.current!.decide(snap);
           res = applyAIMove(g, move);
         } catch {
           res = null;
         }
-        if (!res) res = applyAIMove(g, fallbackMove(g, weak));
+        if (!res) {
+          const fb = fallbackMove(g);
+          res = applyAIMove(g, fb);
+          if (res) brainRef.current!.notePlayer(`（你上一手无效，已自动代为 ${describeMove(fb, g)}）`);
+        }
         setThinking(false);
         if (res) {
           playEffects(res, aiColor);
@@ -157,13 +165,15 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
         } else {
           break;
         }
-        await sleep(260);
+        await sleep(220);
       }
+    } catch {
+      /* 任何异常都不让页面崩 */
     } finally {
       aiBusy.current = false;
       setThinking(false);
     }
-  }, [myColor, aiColor, weak, force, playEffects, refreshResult]);
+  }, [myColor, aiColor, force, playEffects, refreshResult]);
 
   useEffect(() => {
     sound.enabled = !muted && settings.sound;
@@ -187,6 +197,24 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
       } else {
         playEffects(res, g.current === 'red' ? 'blue' : 'red');
       }
+      if (vsAI) {
+        const who = g.current === aiColor ? myColor : aiColor;
+        if (who === myColor) {
+          const mv =
+            res.kind === 'place'
+              ? { action: 'place' as const, node: (res.effects.find((e) => e.type === 'place') as any)?.node }
+              : res.kind === 'move'
+                ? {
+                    action: 'move' as const,
+                    from: (res.effects.find((e) => e.type === 'move') as any)?.from,
+                    to: (res.effects.find((e) => e.type === 'move') as any)?.to,
+                  }
+                : res.kind === 'eat'
+                  ? { action: 'eat' as const, node: (res.effects.find((e) => e.type === 'capture') as any)?.node }
+                  : null;
+          if (mv) brainRef.current!.notePlayer(describeMove(mv as any, g).replace('我', '你'));
+        }
+      }
       force();
       refreshResult();
       if (vsAI) setTimeout(() => void runAI(), 240);
@@ -197,6 +225,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
 
   const restart = useCallback(() => {
     gameRef.current = new Game(mode);
+    brainRef.current?.reset();
     setFx([]);
     setResult(null);
     setMessages([]);
@@ -222,17 +251,9 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
     async (text: string) => {
       const g = gameRef.current;
       setMessages((m) => [...m, { id: `m${Date.now()}`, role: 'me', text }]);
-      const weakCmd = checkWeakCommand(text);
-      if (weakCmd !== null) setWeak(weakCmd);
       setChatBusy(true);
       try {
-        const reply = await aiChat(
-          g,
-          aiColor,
-          settingsRef.current,
-          messages.map((m) => ({ role: m.role === 'me' ? ('user' as const) : ('ai' as const), text: m.text })),
-          text,
-        );
+        const reply = await brainRef.current!.chat(g, text);
         setMessages((m) => [...m, { id: `a${Date.now()}`, role: 'other', text: reply }]);
         if (!chatOpenRef.current) setUnread((u) => u + 1);
       } catch {
@@ -241,7 +262,7 @@ export function LocalGame({ mode, settings, vsAI, toast, onExit, onSettings, onR
         setChatBusy(false);
       }
     },
-    [aiColor, messages],
+    [],
   );
 
   const g = gameRef.current as Game;
