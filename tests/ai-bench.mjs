@@ -20,7 +20,7 @@ const settings = {
   volume: 0,
   playerName: '',
   aiProvider: who === 'openai' ? 'test' : 'free',
-  profiles: baseUrl ? [{ id: 'test', name: 'test', baseUrl, apiKey, model }] : [],
+  profiles: baseUrl ? [{ id: 'test', name: 'test', baseUrl, apiKey, model, vision: !!process.env.VISION }] : [],
   persona: '',
   showHints: false,
   animLevel: 'lite',
